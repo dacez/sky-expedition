@@ -1,10 +1,10 @@
 # 晴空远征 · Sky Expedition
 
-V0.19 · 晴空遗迹。高位俯视的单人 3D 生存游戏。直接打开 `index.html`，所有资源内嵌，无需安装依赖。也可以运行 `python3 -m http.server 8080` 后访问 http://localhost:8080。
+V0.20 · 晴空遗迹。高位俯视的单人 3D 生存游戏。直接打开 `index.html`，所有资源内嵌，无需安装依赖。也可以运行 `python3 -m http.server 8080` 后访问 http://localhost:8080。
 
 手机在战场空白处按下并滑动移动，右下角发动剑刃风暴。桌面使用 WASD 或方向键移动，空格发动技能。暂停可选俯角、检查本局数值或打开角色图鉴。
 
-支持 WebGL 2 的浏览器可用新版角色、场景和图鉴。其他设备使用 2D 兼容画面，三种哥布林及首领使用新版模型预渲染的动画帧。平衡参数集中在 DEFAULT_CONFIG 中。
+支持 WebGL 2 的浏览器可用新版角色、场景和图鉴。其他设备使用 2D 兼容画面，战士、三种哥布林及首领使用新版模型预渲染的动画帧。平衡参数集中在 DEFAULT_CONFIG 中。
 
 - [游戏规则](docs/design.md)
 - [美术说明](docs/art-direction.md)

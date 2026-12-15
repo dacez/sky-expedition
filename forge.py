@@ -45,6 +45,34 @@ for m,(*p,metal) in enumerate(palette):
   for j in range(3):
    crest|=(r>.102-j*.022)&(r<.33-.051*j)&(abs(y+.58*r-(.57+j*.06))<.03*(1-.8*r))
   rgb[trim|crest]=(np.stack([.98+.02*x,.69+.2*np.sin(9*x+2*y),.28+.13*y],-1))[trim|crest]
+ # Paint on a continuous cheek surface. Coordinates here are in head units.
+ if m==H:
+  yy,xx=np.mgrid[0:n*4,0:n*4]
+  xx=((xx+.5)/(4*n)-.5)/.952*34
+  yy=54+((yy+.5)/(4*n)-.5)/.952*28
+  def mix(c,d,v):
+   return c+(d-c)*np.minimum(1,np.maximum(0,v[...,None]))
+  r=abs(xx)
+  base=mix(np.array([219.,144.,93.]),np.array([255.,211.,161.]),1-((yy-53)/18)**2-.36*(r/16)**2)
+  base=mix(base,np.array([255.,99.,70.]),.43*np.exp(-((r-9)/3.4)**2-((yy-48.6)/1.4)**2))
+  def brush(mask,c):base[mask]=c
+  # Cobalt irises, warm reflected light, ink taper and little catchlights
+  dx=r-6.15;dy=yy-53.1-.15*dx
+  brush(((dx/4.22)**2+(dy/4.28)**2<1)&(dy>0),[48,24,38])
+  brush(((dx/3.92)**2+(dy/3.97)**2<1)&(dy<2.45),[255,248,224])
+  iris=((dx+.21)/3.07)**2+((dy+.14)/4.07)**2
+  brush(iris<1,[24,31,62])
+  base[iris<.75]=mix(np.array([9.,55.,126.]),np.array([30.,198.,252.]),(-dy+.7)*.29)[iris<.75]
+  brush(((dx+.22)/1.52)**2+(dy/2.76)**2<1,[16,29,65])
+  brush(((xx+np.where(xx>0,-5.07,7.19))**2+(yy-54.29)**2)<1.08,[255,255,253])
+  brush((dx-.41)**2+(dy+2.48)**2<.27,[171,240,255])
+  high=2.64+.16*dx-.106*dx*dx
+  brush((dy>=high)&(dy<=high+1.27+.14*dx)&(r>2.3)&(r<10.74),[43,21,37])
+  brush((r>2.35)&(r<10.75)&(abs(yy-58.57-.31*dx+.05*dx*dx)<.56),[117,52,31])
+  brush((xx*.48)**2+((yy-46.6)/1.25)**2<1,[103,33,38])
+  brush((xx*.64)**2+((yy-46.2)/.71)**2<1,[242,115,102])
+  brush((xx*.65)**2+((yy-47.22)/.37)**2<1,[255,247,228])
+  rgb=base.reshape(n,4,n,4,3).mean(axis=(1,3))/255
  atlas[m//4*n:m//4*n+n,m%4*n:m%4*n+n,:3]=rgb
 atlas[:,:,3]=1
 img=b.data.images.new('Aurum • enamel, silk and steel',width=n*4,height=n*4)
@@ -58,7 +86,7 @@ bsdf.inputs['Metallic'].default_value=.23
 rig={}
 def joint(name,p,parent=None):rig[name]=(p,parent)
 joint('root',(0,0,0));joint('chest',(0,0,22),'root');joint('helm',(0,0,58),'chest')
-joint('crest',(0,-2,74),'helm');joint('mantle',(0,-9,39),'chest');joint('train',(0,-39.5,32),'mantle')
+joint('crest',(0,-2,74),'helm');joint('mantle',(0,-9,39),'chest');joint('train',(0,-17,31),'mantle')
 for s in (-1,1):
  a=str(s);joint('thigh'+a,(s*7,0,22),'root');joint('boot'+a,(s*7,1,13),'thigh'+a)
  joint('arm'+a,(s*15,0,36),'chest');joint('elbow'+a,(s*20,4,25),'arm'+a)
@@ -98,30 +126,21 @@ def jewel(m,x,y,z,w,h,d):
 def line(m,p,q,r,axis=(1,0,0)):
  tube(m,[(*p,r),(*q,r)],axis,8)
 bone='helm'
-# Curved face and inset eyes. Front is +Y.
-rings(H,[(41,1,4,0,6),(42.5,7,9.8,0,4),(46,12,13,0,2),(51,15.1,14.8,0,1),(58,16.3,15.5),(66,15,15),(71,11,12),(74,.1,.1)],32)
-for s in (-1,1):
- oval(H,s*14,0,51,3.2,3.5,4.8)
+# Single unbroken facial mesh. Keep the UV seam on the back of the head.
+profile=[(41,.3,4,6),(42.5,7,9.8,4),(45,11.6,13,2),(48,14.1,14,1.4),(51,15.1,14.8,1),(54,15.8,15.5,.8),(58,16.3,15.5,.5),(63,16,15.8,0),(67,15,15,0),(71,11,12,0),(74,.1,.1,0)]
+def cheek(u,v):
+ theta=(u-.5)*tau
+ z,w,d,k=profile[round(v*(len(profile)-1))]
+ return (w*sin(theta),d*cos(theta)+k,z)
+def face_uv(u,v):
+ return (min(1,max(0,.5+(u-.5)*tau*15.5/34)),min(1,max(0,.5+(cheek(u,v)[2]-54)/28)))
+patch(H,48,len(profile)-1,cheek,True,True,face_uv)
+for s in [-1,1]:
+ def ear(u,v):
+  q=pi*(v-.5)
+  return (s*14+3.1*sin(tau*u)*cos(q),3.45*cos(tau*u)*cos(q),51+4.2*sin(q))
+ patch(H,12,8,ear,True,True,lambda u,v:(.08,.18+v*.12))
  oval(G,s*15,2,48,1.7,2.2,2)
- # ink and multitone catchlight on the iris
- def eye(m,offset,height,w,h,depth,tilt=.15):
-  def ep(u,v):
-   t=pi*(v-.5);xx=sin(tau*u)*cos(t)*w
-   x=offset+xx;z=height+h*sin(t)+xx*tilt
-   return (s*x,15.95-x*x*.032-.016*(z-53)**2+depth+cos(tau*u)*cos(t)*.44,z)
-  patch(m,16,10,ep,s==1)
- eye(K,6.32,53.1,3.84,4.47,.45)
- eye(W,6.32,52.6,3.43,3.88,.85)
- eye(K,5.97,53.04,2.77,4,1.16)
- eye(C,6.08,52.53,2.23,3.47,1.54)
- eye(K,6,53.42,1.6,2.53,1.92)
- eye(E,6.92 if s<0 else 5.08,54.67,.87,.91,2.24)
- eye(E,6.52,50.68,.56,.38,2.11)
- eye(L,6.7,58.5,4.6,.81,.84,.33)
- eye(K,7,56.52,4.68,.89,.95,.26)
-oval(L,0,14.7,46.55,2.06,.7,1.19,14,7)
-oval(W,0,15.23,47.06,1.73,.44,.41,10,5)
-oval(R,0,15.24,46.04,1.14,.34,.49,12,5)
 # swept honey-gold locks
 rings(T,[(43,9,8,0,-7),(49,15,11,0,-7),(58,17.9,15,0,-4),(66,17.3,17,0,-1),(72,14,14),(76,8,10),(77.3,.01,.01)],30)
 for j in range(13):
@@ -133,16 +152,16 @@ for j in range(13):
   return (r*sin(t),-r*cos(t)-3*v,76+3.6*cos(j*3.8)*w-(32-6*cos(j*2.7))*v**1.46)
  patch(T,10,12,hair,False)
 for s in (-1,1):
- tube(T,[(10*s,3,71,4,5),(15*s,6,67,5,5),(15.7*s,8,60,4,4),(14*s,10,53,3,2.6),(15*s,11,48,.01,.01)])
+ tube(T,[(10*s,3,71,4,5),(15*s,6,67,5,5),(16.4*s,7,60,3.2,3.5),(15.2*s,8,53,2.4,2.2),(15*s,11,48,.01,.01)])
  tube(T,[(14*s,-3,59,4),(16*s,-5,53,4.8),(19*s,-9,46,.01)])
 # Broad flowing locks with narrow dark undersides and a swept fringe.
-for j,(x,end,z) in enumerate([(-12,-15,50),(11,15,53),(-7,-14,55),(8,12,55),(-2,-9,57),(5,2,55),(1,-4,59)]):
+for j,(x,end,z) in enumerate([(-12,-16,51),(11,15,53),(-7,-14,56),(8,12,57),(-2,-10,60),(5,1,58),(1,-4,61)]):
  def curl(u,v):
   t=tau*u
   r=(.6+.72*sin(v*pi))*(1-v**3)
   h=80-(80-z)*v**1.52
-  xx=5*(1-v)**2+2*v*(1-v)*x+end*v*v+4*sin(pi*v)
-  yy=-3+(22-abs(xx)*.34)*sin(v*1.88)
+  xx=3*(1-v)**2+2*v*(1-v)*x+end*v*v+2*sin(pi*v)
+  yy=-3+(21.5-abs(xx)*.35)*sin(v*1.88)
   return (xx+r*5.1*cos(t),yy+3.48*r*sin(t),h+.8*r*sin(t)-r*1.45*cos(t))
  patch(T,13,15,curl,True)
 # feather pairs and split circlet
@@ -204,12 +223,18 @@ for s in [-1,1]:
   oval(A,x,20,25,1.53,3,3.85,8,5)
   oval(S,x,19,28.5,1.51,2.67,1.96,8,5)
  oval(L,17*s,18,26,2.64,3.7,2.8)
+# Short half mantle: fitted shoulders, hem near the belt, and a straight
+# common hinge. Both parts meet on the train's local X axis in every pose.
 for i in (0,1):
  bone='mantle' if i==0 else 'train'
  def cloth(u,w):
   v=(w+i)/2;t=u*2-1
-  return (t*(13+21*v)+6*sin(v*4)*v,-8-63*v+v**5*(13*(1-abs(t))**3+4*cos(9*t)),40-17*v+6*sin(12*u+v*2.4)*v+5*sin(v*6)+v**4*(9*t*t+4*(1-abs(t))**3))
- patch(F,32,9,cloth,True,True,lambda u,v:(u,(v+i)/2))
+  width=11.75+4.75*v+.82*sin(pi*v)
+  fold=(.96*sin(t*9+.45)+.5*sin(t*16))*(2*v-1)
+  y=-8-18*v+fold*1.25+3*t*t*(1-2*v)**2
+  z=40-18*v+.84*fold+max(0,2*v-1)**3*(2.6*t*t-2.0*(1-abs(t))**2)
+  return (t*width,y,z)
+ patch(F,36,8,cloth,True,True,lambda u,v:(u,(v+i)/2))
 bone='sunblade'
 tube(D,[(21,4,25,2.1),(21,29,25,2.1)])
 oval(G,21,5,25,3.5,4,3.5)
@@ -270,10 +295,10 @@ for act,nf in [('Idle',40),('Run',20),('Slash',24),('Return',24),('Finish',24),(
   pose('root',z=yaw*.24,lift=(2.2*abs(l) if run else .6+.49*m if not cut else .6)-sink)
   root=sk.pose.bones['root'];root.location+=V((0,0,-push));root.keyframe_insert('location',frame=frame)
   pose('chest',lean,.10*l+.065*yaw,.76*yaw)
-  pose('helm',.591-lean+.026*m,-.05*l,-.82*yaw)
+  pose('helm',.54-lean+.014*m,-.023*l,-.88*yaw)
   pose('crest',.11*h,.16*l,.26 if spin else .15*m)
-  pose('mantle',-.19+.10*h if run else -.29 if spin else .064*m-.024*push,.11*h,.91 if spin else -.81*yaw+.16*m-.24)
-  pose('train',.14*sin(ph-1),.024*m,.03 if spin else -.03*h+.043*yaw)
+  pose('mantle',-.14+.052*h if run else -.18 if spin else .024*m-.005*push,0,.13 if spin else -.26*yaw+.032*m)
+  pose('train',.124*sin(ph-1) if run else -.18+.07*m if spin else .06*sin(ph-1))
   for s in (-1,1):
    a=str(s);swing=l*s
    thigh=.65*swing+.41*max(0,-h*s) if run else .36*swing if spin else .1+s*(.11+.04*push)+.036*sink
@@ -317,4 +342,4 @@ for area in b.context.screen.areas:
  if area.type=='VIEW_3D':
   sp=area.spaces.active;sp.shading.type='SOLID';sp.shading.color_type='TEXTURE';sp.overlay.show_overlays=False;sp.region_3d.view_distance=161;sp.region_3d.view_location=(0,0,40);sp.clip_end=3000
   sp.region_3d.view_rotation=V((-.45,-1,-.54)).to_track_quat('-Z','Y')
-b.ops.wm.save_as_mainfile(filepath=os.path.abspath('Daybreak-v0.19.blend'),compress=True)
+b.ops.wm.save_as_mainfile(filepath=os.path.abspath('Daybreak-v0.20.blend'),compress=True)
