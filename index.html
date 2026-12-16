@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.21 · 3D</title><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.22 · 3D</title><style>
 :root{--ivory:#fff7d9;--gold:#ffd77e;--navy:#172941;--edge:#8b5831;--pad:clamp(12px,2.6vw,40px);--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#172941;color:var(--ivory);font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -290,7 +290,7 @@ body:has(#overlay:not(.hide) .fitting) #castDock{visibility:hidden}
 </div>
 <div id="joy" aria-hidden="true"><div id="knob"></div></div>
 <div id="castDock" class="hide">
-<button id="castMode" type="button" role="switch" aria-checked="false" aria-label="自动释放剑刃风暴"><span id="castLabel">手动</span></button>
+<button id="castMode" type="button" role="switch" aria-checked="true" aria-label="自动释放剑刃风暴"><span id="castLabel">自动</span></button>
 <button id="skill" aria-label="剑刃风暴" class="hide"><span aria-hidden="true" class="hitArea"></span><svg viewBox="0 0 80 80"><path fill="#ffe79b" d="M6 43Q4 2 57 9 22 9 26 34L8 48zm68-6q2 41-51 34 35 0 31-25l18-14z"/><path d="M65 10l-2 18-29 27-8-8 27-31zM13 45l5-5 23 23-6 5-8-8-10 10-6-6 10-10z" fill="#fff8db" stroke="#3b5b94" stroke-width="2"/><path d="M64 12 34 54l-4-4z" fill="#78edff"/></svg><span id="cooldown"></span><span id="key">空格</span><span id="rank">Ⅰ</span></button>
 </div>
 <div id="overlay">
@@ -450,8 +450,8 @@ function applyCut(c,a,far,half,back,follow){const range=c.range;
 function stormTick(){let st=p.storm;if(!st)return;st.ticks++;for(let e of en)if(stormTarget(e,st.range))hit(e,st.damage,true);for(let o of obs){if(o.stone||o.hp<=0)continue;let q={x:clamp(p.x,o.x,o.x+o.w),y:clamp(p.y,o.y,o.y+o.h)};if(dist(p,q)<=st.range&&clear(p,q))hit(o,st.damage);}if(CONFIG.skillRules.projectileParry)for(let s of shots)if(s.enemy&&s.life>0&&dist(p,s)<=st.range+s.r&&clear(p,s))parry(s);}
 function updateStorm(dt){let st=p.storm;if(!st)return;st.elapsed=Math.min(st.duration,st.elapsed+dt);while(st.ticks*st.interval<=st.elapsed+1e-8&&st.ticks*st.interval<st.duration-1e-8)stormTick();p.shield=Math.max(0,st.duration-st.elapsed);if(st.elapsed>=st.duration-1e-8){p.storm=null;p.shield=0;p.atk=Math.max(0,runStats().attackInterval*.25);}}
 const castKey='sky-auto-storm';
-let autoStorm=false;
-try{autoStorm=localStorage.getItem(castKey)==='1'}catch{}
+let autoStorm=true;
+try{autoStorm=localStorage.getItem(castKey)!=='0'}catch{}
 function syncCastMode(){
  label('castLabel',autoStorm?'自动':'手动');
  $('castMode').ariaChecked=String(autoStorm);
