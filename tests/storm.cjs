@@ -1,0 +1,53 @@
+// Run with node tests/storm.cjs. No browser or npm packages required.
+const assert=require('node:assert/strict');
+const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+const src=html.split('<script>')[1].split('</script>')[0];
+const storage=new Map();
+function simulate(is3D,restore,blocked=false){
+ const elements={},events={};
+ const localStorage={
+  getItem(key){if(blocked)throw Error('disabled');return storage.get(key)??null},
+  setItem(key,value){if(blocked)throw Error('disabled');storage.set(key,value)}
+ };
+ const Image=class {},window={},requestAnimationFrame=()=>{},addEventListener=()=>{};
+ const innerWidth=390,innerHeight=844,devicePixelRatio=2;
+ const document={addEventListener,getElementById:id=>elements[id]??={
+  style:{setProperty(){}},classList:{add(){},remove(){},toggle(){}},
+  getContext(){return {}},innerHTML:'',querySelectorAll:()=>[],
+  addEventListener(type,fn){events[id+type]=fn}
+ }};
+ function check(){
+  CONFIG.feedback.sound=0;
+  stage=is3D?{render(){}}:null;
+  start('warrior');
+  assert.equal(autoStorm,restore);
+  if(restore){assert.equal($('castLabel').textContent,'自动');return}
+  obs=[];en=[];spawn('melee');
+  const target=en[0];
+  Object.assign(target,{x:p.x+160,y:p.y,hp:10000,max:10000,speed:0});
+  step(.02);assert.equal(run.skillUses,0);
+  events.castModeclick();assert.equal($('castLabel').textContent,'自动');
+  target.x=p.x+500;step(.02);assert.equal(run.skillUses,0);
+  target.x=p.x+160;
+  obs=[{x:p.x+80,y:p.y-35,w:30,h:70,stone:true,hp:Infinity}];
+  step(.02);assert.equal(run.skillUses,0);
+  obs=[];pause();tryAutoStorm();assert.equal(run.skillUses,0);pause();
+  keys.add('s');const y=p.y;step(.02);assert(p.y>y);keys.clear();
+  assert.equal(run.skillUses,1);assert(target.hp<10000);
+  const cd=p.cd;
+  events.castModeclick();assert(p.storm);assert.equal(p.cd,cd);
+  skill();assert.equal(run.skillUses,1);
+  updateStorm(3);p.cd=.04;events.castModeclick();step(.02);
+  assert.equal(run.skillUses,1);step(.03);assert.equal(run.skillUses,2);
+  pause();
+  events.overlayclick({target:{closest:()=>({dataset:{cast:'manual'}})}});
+  assert.equal(autoStorm,false);pause();start('warrior');assert.equal(autoStorm,false);
+  events.skillclick();assert.equal(run.skillUses,1);
+  events.castModeclick();
+ }
+ eval(src+'\n('+check.toString()+')()');
+}
+for(const mode of [true,false]){
+ storage.clear();simulate(mode,false);simulate(mode,true);simulate(mode,false,true);
+}
+console.log('Storm controls passed');

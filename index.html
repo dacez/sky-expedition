@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.20 · 3D</title><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.21 · 3D</title><style>
 :root{--ivory:#fff7d9;--gold:#ffd77e;--navy:#172941;--edge:#8b5831;--pad:clamp(12px,2.6vw,40px);--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#172941;color:var(--ivory);font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -160,7 +160,7 @@ body{height:100dvh;-webkit-touch-callout:none}
 #joy.active{display:block}
 #game{-webkit-touch-callout:none}
 #skill .hitArea{position:absolute;inset:-8px;border-radius:50%;z-index:4}
-#skill{right:max(30px,calc(env(safe-area-inset-right) + 18px));bottom:max(32px,calc(env(safe-area-inset-bottom) + 14px))}
+#castDock{position:absolute;right:max(30px,calc(env(safe-area-inset-right) + 18px));bottom:max(32px,calc(env(safe-area-inset-bottom) + 14px))}
 #overlay:not(:has(.landing)){padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
 #overlay .panel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #hud{--margin:max(10px,calc(env(safe-area-inset-top) + 5px))}
@@ -265,6 +265,18 @@ body:has(#overlay:not(.hide) .fitting) :is(#hud,#skill,#joy){visibility:hidden}
 }
 @media(max-width:370px){#clock{font-size:14px;padding:6px 10px}#score{padding:4px}#counter{gap:6px}#hud{--pad:7px}}
 @media(orientation:landscape) and (max-height:540px){#avatar{height:44px;width:44px}#level{font-size:10px}#clock{font-size:17px}#pause{height:35px;width:35px}#combo{top:calc(var(--margin) + 38px)}}
+#castDock{pointer-events:none}
+#castDock #skill{position:relative;right:auto;bottom:auto;pointer-events:auto}
+#castMode{position:absolute;bottom:calc(100% + 10px);left:50%;margin-left:-38px;width:76px;height:44px;display:grid;place-items:center;pointer-events:auto;touch-action:manipulation;padding:0}
+#castMode span{display:flex;align-items:center;justify-content:center;gap:6px;width:68px;height:30px;border-radius:16px;background:linear-gradient(#304563,#15253d);border:1.5px solid #f2d498;color:#fff2cd;font-size:14px;font-weight:700;box-shadow:0 0 0 2px #142138,0 3px 6px #13203966}
+#castMode span:before{content:'';width:8px;height:8px;border:1.5px solid currentColor;border-radius:50%}
+#castMode[aria-checked=true] span{background:linear-gradient(#0b7069,#074542);border-color:#a0ffdf;color:#e4fff8}
+#castMode[aria-checked=true] span:before{background:#70ffca;box-shadow:0 0 7px #47ffc5}
+.castOptions{display:flex;align-items:center;gap:12px;margin:10px 0 12px;font-size:14px;font-weight:700;color:#ffe4a1}
+.castOptions .angles{flex:1;margin:0}
+.castHint{color:#c0ddea;font-size:13px;margin:0 0 12px}
+body:has(#overlay:not(.hide) .fitting) #castDock{visibility:hidden}
+@media(orientation:landscape) and (max-height:380px){#castMode{left:-55px;bottom:12px}}
 </style></head><body>
 <canvas id="game"></canvas><div id="cover"></div>
 <div id="hud" class="hide">
@@ -277,7 +289,10 @@ body:has(#overlay:not(.hide) .fitting) :is(#hud,#skill,#joy){visibility:hidden}
  <div id="bossbar" hidden>熔岩石王<div><div id="bosshp"></div></div></div>
 </div>
 <div id="joy" aria-hidden="true"><div id="knob"></div></div>
+<div id="castDock" class="hide">
+<button id="castMode" type="button" role="switch" aria-checked="false" aria-label="自动释放剑刃风暴"><span id="castLabel">手动</span></button>
 <button id="skill" aria-label="剑刃风暴" class="hide"><span aria-hidden="true" class="hitArea"></span><svg viewBox="0 0 80 80"><path fill="#ffe79b" d="M6 43Q4 2 57 9 22 9 26 34L8 48zm68-6q2 41-51 34 35 0 31-25l18-14z"/><path d="M65 10l-2 18-29 27-8-8 27-31zM13 45l5-5 23 23-6 5-8-8-10 10-6-6 10-10z" fill="#fff8db" stroke="#3b5b94" stroke-width="2"/><path d="M64 12 34 54l-4-4z" fill="#78edff"/></svg><span id="cooldown"></span><span id="key">空格</span><span id="rank">Ⅰ</span></button>
+</div>
 <div id="overlay">
 <div class="landing">
  <div class="logo"><svg class="emblem" viewBox="0 0 250 64" aria-hidden="true"><defs><path id="wing" d="M111 40Q90 2 12 17q25 2 38 12L37 28q9 9 32 10l-10 4q17 8 32 5l-6 6q18 0 27-10L58 23q29 3 53 17Z"/></defs>
@@ -287,7 +302,7 @@ body:has(#overlay:not(.hide) .fitting) :is(#hud,#skill,#joy){visibility:hidden}
  <div class="roster"><button class="pick" data-role="warrior" aria-pressed="true"><div class="pic warrior"></div><span>战士<small>群斩 · 剑刃风暴</small></span></button>
  <button class="pick" disabled><svg class="lock" viewBox="0 0 32 32"><path d="M9 14V9a7 7 0 0 1 14 0v5h-3V9a4 4 0 0 0-8 0v5z"/><path fill-rule="evenodd" d="M6 13H26v15H6zm8 5v3l1 1v3h2v-3l1-1v-3z"/></svg><span>待开放<small>第二角色</small></span></button></div>
  <button class="launch" data-role="warrior">开始远征</button>
- <p class="legend"><span class="desktop">WASD / 方向键移动　·　空格释放技能</span><span class="touch">按住任意位置拖动　·　右下角放技能</span></p>
+ <p class="legend"><span class="desktop">WASD / 方向键移动　·　空格释放技能</span><span class="touch">拖动移动　·　点「手动」或「自动」切换大招</span></p>
 </div>
 <button class="configAccess" data-config="1"><svg viewBox="0 0 24 24"><path d="m10 1 4 0 1 3 2 1 3-1 2 4-2 2v4l2 2-2 4-3-1-2 1-1 3h-4l-1-3-2-1-3 1-2-4 2-2v-4L2 8l2-4 3 1 2-1zm2 7a4 4 0 1 0 .001 8A4 4 0 0 0 12 8" fill-rule="evenodd"/></svg>数值配置</button>
 </div><script>
@@ -385,7 +400,7 @@ function resize(){let d=Math.min(devicePixelRatio||1,2);const width=canvas.clien
 if(window.ResizeObserver)new ResizeObserver(()=>{if(canvas.clientWidth&&canvas.clientHeight)resize()}).observe(canvas);
 function blocks(x,y,r,o){return o.hp>0&&Math.abs(x-clamp(x,o.x,o.x+o.w))**2+Math.abs(y-clamp(y,o.y,o.y+o.h))**2<r*r}function free(x,y,r){return inside(x,y,r)&&!obs.some(o=>blocks(x,y,r,o));}function clear(a,b){let n=Math.ceil(dist(a,b)/12);for(let i=1;i<n;i++){let t=i/n;if(obs.some(o=>blocks(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,3,o)))return false;}return true;}
 function map(){let c=CONFIG.map;R=c.radius;W=H=R*2;obs=[];for(let y=100;y<H-100;y+=c.obstacleSpacing)for(let x=100;x<W-100;x+=c.obstacleSpacing){if(Math.hypot(x-R,y-R)<c.safeCenter+80||Math.random()<c.obstacleSkipChance)continue;let stone=Math.random()<c.stoneChance,w=stone?rand(70,132):44,h=stone?rand(34,82):44,ox=x+rand(-30,30),oy=y+rand(-25,25);if(![[ox,oy],[ox+w,oy],[ox,oy+h],[ox+w,oy+h]].every(([a,b])=>inside(a,b,35)))continue;obs.push({x:ox,y:oy,w,h,stone,hp:stone?Infinity:c.crateHP});}}
-function start(role){if(role!=='warrior')return;$('cover').classList.add('hide');initAudio();map();let c=CONFIG[role];p={x:R,y:R,r:c.radius,role,hp:c.hp,max:c.hp,speed:c.speed,atk:0,cd:0,shield:0,storm:null,inv:0,dir:0};run={level:1,maxLevel:1,xp:0,parries:0,swings:0,combo:0,comboT:0,skills:{shock:0,back:0,follow:0,storm:1},picks:[],procs:{},skillUses:0,skillLock:0,healBudget:CONFIG.upgrades.healPerSecondCap,critHits:0,endless:false,cleared:false,endlessStart:0,b:{damage:0,frequency:0,arc:0,hp:0,speed:0,cooldown:1,pickup:0,critChance:0,critMultiplier:0,killHeal:0}};orbs=[];options=[];en=[];shots=[];zones=[];fx=[];lastCritVisual=-10;resetCamera();elapsed=0;spawnT=0;kills=0;bossMade=false;warningCD=0;mode='play';keys.clear();releaseStick();$('overlay').classList.add('hide');for(let id of ['hud','skill'])$(id).classList.remove('hide');for(let i=0;i<Math.min(CONFIG.game.initialEnemies,CONFIG.game.maxEnemies);i++)spawn();hud();}
+function start(role){if(role!=='warrior')return;$('cover').classList.add('hide');initAudio();map();let c=CONFIG[role];p={x:R,y:R,r:c.radius,role,hp:c.hp,max:c.hp,speed:c.speed,atk:0,cd:0,shield:0,storm:null,inv:0,dir:0};run={level:1,maxLevel:1,xp:0,parries:0,swings:0,combo:0,comboT:0,skills:{shock:0,back:0,follow:0,storm:1},picks:[],procs:{},skillUses:0,skillLock:0,healBudget:CONFIG.upgrades.healPerSecondCap,critHits:0,endless:false,cleared:false,endlessStart:0,b:{damage:0,frequency:0,arc:0,hp:0,speed:0,cooldown:1,pickup:0,critChance:0,critMultiplier:0,killHeal:0}};orbs=[];options=[];en=[];shots=[];zones=[];fx=[];lastCritVisual=-10;resetCamera();elapsed=0;spawnT=0;kills=0;bossMade=false;warningCD=0;mode='play';keys.clear();releaseStick();$('overlay').classList.add('hide');for(let id of ['hud','skill','castDock'])$(id).classList.remove('hide');for(let i=0;i<Math.min(CONFIG.game.initialEnemies,CONFIG.game.maxEnemies);i++)spawn();hud();}
 function spawn(type){let w=CONFIG.waves,ec=CONFIG.elite,g=CONFIG.game,ws=waveStats(),roll=Math.random();type=type||(roll<w.casterShare?'caster':roll<w.casterShare+w.archerShare?'archer':'melee');let c=CONFIG[type],elite=type!=='boss'&&elapsed/g.duration>=ec.startFraction&&Math.random()<ec.chance,radius=c.radius*(elite?ec.sizeMultiplier:1),x,y,ok=false;for(let i=0;i<120;i++){let a=rand(0,Math.PI*2),r=rand(g.spawnMinDistance,g.spawnMaxDistance);x=p.x+Math.cos(a)*r;y=p.y+Math.sin(a)*r;let vx=cam.x,vy=cam.y,visible=x>vx-radius&&x<vx+viewW+radius&&y>vy-radius&&y<vy+viewH+radius;if(i<85&&visible)continue;if(free(x,y,radius)&&dist(p,{x,y})>g.spawnMinDistance*.8&&!en.some(e=>dist(e,{x,y})<e.r+radius)){ok=true;break;}}if(!ok)return false;let hp=c.hp*(type==='boss'?1:ws.hp)*(elite?ec.hpMultiplier:1);en.push({x,y,type,elite,hp,max:hp,speed:c.speed*(type==='boss'?1:ws.speed),damage:c.damage*(type==='boss'?1:ws.damage)*(elite?ec.damageMultiplier:1),r:radius,cd:type==='caster'?rand(1.3,2.6):rand(.1,1),dir:0,flash:0});return true;}
 function move(a,dx,dy){let [nx,ny]=project(a.x+dx,a.y+dy,a.r);if(free(nx,ny,a.r)){a.x=nx;a.y=ny;return;}[nx,ny]=project(a.x+dx,a.y,a.r);if(free(nx,ny,a.r)){a.x=nx;a.y=ny;}[nx,ny]=project(a.x,a.y+dy,a.r);if(free(nx,ny,a.r)){a.x=nx;a.y=ny;}}
 function hurt(n){if(p.shield>0||p.inv>0)return;p.hp=Math.max(0,p.hp-n);p.inv=CONFIG.game.invincibleAfterHit;burst(p.x,p.y,'#d92d45',8);if(!p.hp)finish(false);}
@@ -432,8 +447,39 @@ function attack(){let c=runStats(),range=c.range,back=skillValues('back'),follow
  p.dir=a;applyCut(c,a,far,half,back,follow);p.atk=c.attackInterval}
 function applyCut(c,a,far,half,back,follow){const range=c.range;
  run.swings++;let main=slash(a,far,half,c.damage,range,1);if(back&&run.swings%back.every===0){slash(a+Math.PI,range,half,c.damage*back.damage,range,1,true);proc('back');}if(follow&&main.crit){slash(a,range*follow.range,half,c.damage*follow.damage,range*follow.range,1,false);proc('follow');}}
-function stormTick(){let st=p.storm;if(!st)return;st.ticks++;for(let e of en)if(e.hp>0&&dist(p,e)<=st.range+e.r&&clear(p,e))hit(e,st.damage,true);for(let o of obs){if(o.stone||o.hp<=0)continue;let q={x:clamp(p.x,o.x,o.x+o.w),y:clamp(p.y,o.y,o.y+o.h)};if(dist(p,q)<=st.range&&clear(p,q))hit(o,st.damage);}if(CONFIG.skillRules.projectileParry)for(let s of shots)if(s.enemy&&s.life>0&&dist(p,s)<=st.range+s.r&&clear(p,s))parry(s);}
+function stormTick(){let st=p.storm;if(!st)return;st.ticks++;for(let e of en)if(stormTarget(e,st.range))hit(e,st.damage,true);for(let o of obs){if(o.stone||o.hp<=0)continue;let q={x:clamp(p.x,o.x,o.x+o.w),y:clamp(p.y,o.y,o.y+o.h)};if(dist(p,q)<=st.range&&clear(p,q))hit(o,st.damage);}if(CONFIG.skillRules.projectileParry)for(let s of shots)if(s.enemy&&s.life>0&&dist(p,s)<=st.range+s.r&&clear(p,s))parry(s);}
 function updateStorm(dt){let st=p.storm;if(!st)return;st.elapsed=Math.min(st.duration,st.elapsed+dt);while(st.ticks*st.interval<=st.elapsed+1e-8&&st.ticks*st.interval<st.duration-1e-8)stormTick();p.shield=Math.max(0,st.duration-st.elapsed);if(st.elapsed>=st.duration-1e-8){p.storm=null;p.shield=0;p.atk=Math.max(0,runStats().attackInterval*.25);}}
+const castKey='sky-auto-storm';
+let autoStorm=false;
+try{autoStorm=localStorage.getItem(castKey)==='1'}catch{}
+function syncCastMode(){
+ label('castLabel',autoStorm?'自动':'手动');
+ $('castMode').ariaChecked=String(autoStorm);
+ $('castMode').title=autoStorm?'切换为手动释放':'切换为自动释放';
+}
+function setCastMode(on){
+ autoStorm=on;
+ try{localStorage.setItem(castKey,on?'1':'0')}catch{}
+ syncCastMode();
+}
+syncCastMode();
+$('castMode').addEventListener('click',()=>{
+ if(mode==='play')setCastMode(!autoStorm);
+});
+function castOptions(){
+ return '<div class="castOptions">剑刃风暴<div class="angles">'+
+  '<button data-cast="manual" aria-pressed="'+!autoStorm+'">手动</button>'+
+  '<button data-cast="auto" aria-pressed="'+autoStorm+'">自动</button></div></div>'+
+  '<p class="castHint">自动模式下，冷却结束且范围内有可命中的敌人时释放。</p>'
+}
+function tryAutoStorm(){
+ if(!autoStorm||p.cd>0||mode!=='play')return;
+ const range=runStats().stormRange;
+ if(en.some(e=>stormTarget(e,range)))skill();
+}
+function stormTarget(e,range){
+ return e.hp>0&&dist(p,e)<=range+e.r&&clear(p,e)
+}
 function skill(){if(mode!=='play'||p.cd>0||p.storm)return;let c=runStats(),st=CONFIG.storm;p.cd=c.skillCooldown;run.skillLock=st.minCooldown;run.skillUses++;p.shield=c.stormDuration;p.cut=null;p.storm={startAngle:Math.cos(p.dir)<0?Math.PI:0,duration:c.stormDuration,elapsed:0,interval:st.tickInterval,ticks:0,range:c.stormRange,damage:c.stormDamage};stormTick();sound('level');hud();}
 // Sweep a circular footprint along a segment. Include rounded wall corners.
 function bossLane(a,b,r){
@@ -522,7 +568,13 @@ function advanceBoss(e,dt){
  e.walked=elapsed;
 }
 
-function step(dt){let g=CONFIG.game;elapsed+=dt;run.comboT=Math.max(0,run.comboT-dt);if(!run.comboT)run.combo=0;run.skillLock=Math.max(0,run.skillLock-dt);run.healBudget=Math.min(CONFIG.upgrades.healPerSecondCap,run.healBudget+CONFIG.upgrades.healPerSecondCap*dt);warningCD=Math.max(0,warningCD-dt);p.cd=Math.max(0,p.cd-dt);if(!p.storm)p.shield=0;p.inv=Math.max(0,p.inv-dt);p.atk-=dt;let dx=joy.x+(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),dy=joy.y+(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);if(Math.hypot(dx,dy)>.07){let [x,y]=unit(dx,stage?dy/pitch:dy);move(p,x*p.speed*dt,y*p.speed*dt);p.dir=Math.atan2(y,x);}updateCamera(dt);if(p.storm)updateStorm(dt);else if(stage)combatTick();else if(p.atk<=0)attack();if(elapsed>=g.duration&&!bossMade&&!run.cleared)bossMade=spawn('boss');let ws=waveStats();spawnT+=ws.rate*dt;let budget=Math.floor(spawnT);spawnT-=budget;for(let i=0;i<budget&&en.length<ws.cap;i++)spawn();buildGrid();
+function step(dt){let g=CONFIG.game;elapsed+=dt;run.comboT=Math.max(0,run.comboT-dt);if(!run.comboT)run.combo=0;run.skillLock=Math.max(0,run.skillLock-dt);run.healBudget=Math.min(CONFIG.upgrades.healPerSecondCap,run.healBudget+CONFIG.upgrades.healPerSecondCap*dt);warningCD=Math.max(0,warningCD-dt);p.cd=Math.max(0,p.cd-dt);if(!p.storm)p.shield=0;p.inv=Math.max(0,p.inv-dt);p.atk-=dt;let dx=joy.x+(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),dy=joy.y+(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);if(Math.hypot(dx,dy)>.07){let [x,y]=unit(dx,stage?dy/pitch:dy);move(p,x*p.speed*dt,y*p.speed*dt);p.dir=Math.atan2(y,x);}updateCamera(dt);
+if(p.storm)updateStorm(dt);
+else{
+ tryAutoStorm();
+ if(!p.storm){if(stage)combatTick();else if(p.atk<=0)attack()}
+}
+if(elapsed>=g.duration&&!bossMade&&!run.cleared)bossMade=spawn('boss');let ws=waveStats();spawnT+=ws.rate*dt;let budget=Math.floor(spawnT);spawnT-=budget;for(let i=0;i<budget&&en.length<ws.cap;i++)spawn();buildGrid();
 for(let e of en){if(e.hp<=0)continue;let c=CONFIG[e.type],d=dist(e,p),[x,y]=unit(p.x-e.x,p.y-e.y);e.dir=Math.atan2(y,x);if(e.type==='boss'){advanceBoss(e,dt);continue}let ranged=e.type==='archer'||e.type==='caster',ideal=c.idealRange||0,go=ranged?(d>ideal+45?1:d<ideal-55?-.8:0):d>e.r+p.r-2?1:0;let sx=0,sy=0;for(let other of nearby(e.x,e.y,Math.max(90,e.r+65))){if(other===e||other.hp<=0)continue;let dd=dist(e,other),r=e.r+other.r+3;if(dd<r&&dd>.01){const shove=other.type==='boss'?3:1;sx+=(e.x-other.x)/dd*(1-dd/r)*shove;sy+=(e.y-other.y)/dd*(1-dd/r)*shove;}}let ox=e.x,oy=e.y;move(e,(x*go+sx*.8)*e.speed*dt,(y*go+sy*.8)*e.speed*dt);if(go&&Math.hypot(e.x-ox,e.y-oy)<e.speed*dt*.12){let side=(Math.sin(e.x*.03+e.y*.02)>0?1:-1);move(e,-y*side*e.speed*dt,x*side*e.speed*dt);}e.cd-=dt;if(e.cd<=0){if(!ranged&&d<=e.r+p.r+5){hurt(e.damage);e.cd=c.attackInterval;}else if(e.type==='archer'&&d<c.range&&clear(e,p)&&shots.filter(s=>s.enemy&&s.life>0).length<CONFIG.waves.maxEnemyShots){shots.push({x:e.x+x*18,y:e.y+y*18,vx:x*c.projectileSpeed,vy:y*c.projectileSpeed,r:c.projectileRadius,life:c.projectileLife,enemy:true,damage:e.damage});e.cd=c.attackInterval;}else if(e.type==='caster'&&d<c.range&&clear(e,p)&&warningCD<=0){let [ax,ay]=project(p.x,p.y,c.areaRadius);zones.push({x:ax,y:ay,caster:e,side:e.x<ax?-1:1,r:c.areaRadius,t:c.warningTime,max:c.warningTime,damage:e.damage});warningCD=Math.max(c.globalWarningGap,c.warningTime+.2);e.cd=c.attackInterval;}}}
 buildGrid();
 for(let z of zones){z.t-=dt;if(z.t<=0){if(dist(p,z)<z.r+p.r)hurt(z.damage);fx.push({ring:true,x:z.x,y:z.y,r:z.r,t:impactDuration});}}zones=zones.filter(z=>z.t>0);
@@ -576,8 +628,8 @@ function showConfig(){mode='config';$('overlay').innerHTML='<div class="panel co
 function validGrowth(n){if(!Object.entries(DEFAULT_CONFIG).every(([k,o])=>n[k]&&Object.keys(o).every(key=>typeof n[k][key]==='number'&&Number.isFinite(n[k][key])&&n[k][key]>=0)))return false;let p=n.progression,u=n.upgrades,w=n.waves,l=n.elite,f=n.feedback,st=n.storm,b=n.warrior,sr=n.skillRules;return p.baseXP>=1&&p.maxOrbs>=1&&p.maxOrbs<=1500&&p.magnetSpeed>0&&p.pickupRadius>0&&u.cooldown<1&&u.cooldownReductionCap<1&&u.critChanceCap<=1&&b.critChance<=u.critChanceCap&&b.critMultiplier>=1&&b.critMultiplier<=u.critMultiplierCap&&u.coreWeight>0&&u.utilityWeight>0&&sr.skillWeight>0&&b.arcFraction>0&&b.arcFraction<=b.arcCap&&b.arcCap<=.5&&u.arcStep<=.5&&n.endless.rateStart<=n.endless.rateMax&&n.endless.rateMax<=30&&n.endless.speedMax>=1+w.speedIncrease&&st.tickInterval>=.05&&st.minCooldown>=7&&w.archerShare+w.casterShare<=1&&w.maxEnemyShots<=200&&l.chance<=1&&l.startFraction<=1&&l.hpMultiplier>=1&&l.sizeMultiplier>=1&&l.sizeMultiplier<=2&&f.maxParticles<=90&&[sr.projectileParry,f.particles,f.sound,f.critNumbers].every(v=>v===0||v===1)&&[1,2,3,4,5].every(i=>w['rate'+i]<=30&&w['cap'+i]>=1&&w['cap'+i]<=500&&w['hp'+i]>0&&w['damage'+i]>0)&&[1,2,3,4].every(i=>n.shockwave['chance'+i]<=1&&n.shockwave['radius'+i]>0&&n.shockwave['radius'+i]<=500&&n.shockwave['damage'+i]>0&&Number.isInteger(n.backSlash['every'+i])&&n.backSlash['every'+i]>=1&&n.criticalFollow['range'+i]>0&&n.criticalFollow['range'+i]<=3&&st['duration'+i]>=st.tickInterval&&st['duration'+i]<=5&&st['duration'+i]<st.minCooldown&&st['cooldown'+i]>=st.minCooldown&&st['range'+i]>=1&&st['range'+i]<=4);}
 function migrateConfig(old){let n=clone(DEFAULT_CONFIG);if(!old)return n;for(let [g,o] of Object.entries(n))for(let k of Object.keys(o)){let v=old[g]?.[k];if(typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100000)o[k]=v;}if(old.evolutions?.projectileParry===0||old.evolutions?.projectileParry===1)n.skillRules.projectileParry=old.evolutions.projectileParry;n.feedback.maxParticles=Math.min(90,n.feedback.maxParticles);if(old.game?.maxEnemies===85)n.game.maxEnemies=220;if(old.mage?.damage===17)n.mage.damage=24;if(old.boss?.hp===450)n.boss.hp=1800;if(old.upgrades?.cooldownReductionCap===.35)n.upgrades.cooldownReductionCap=.42;return validGrowth(n)?n:clone(DEFAULT_CONFIG);}
 try{let saved=JSON.parse(localStorage.getItem('sky-expedition-v09')||'null');if(saved&&validGrowth(saved))CONFIG=saved;else if(!saved){let old=JSON.parse(localStorage.getItem('sky-expedition-v08')||localStorage.getItem('sky-expedition-v06')||localStorage.getItem('sky-expedition-v05')||localStorage.getItem('sky-expedition-v04')||localStorage.getItem('sky-expedition-v03')||'null');if(old)CONFIG=migrateConfig(old);}}catch{}
-function menu(){releaseStick();$('cover').classList.remove('hide');mode='menu';p=undefined;$('overlay').innerHTML=initial;$('overlay').classList.remove('hide');for(let id of ['hud','skill'])$(id).classList.add('hide');}function finish(win){if(win)run.cleared=true;mode=win?'victory':'end';keys.clear();releaseStick();$('overlay').innerHTML='<div class="panel"><div class="tag">SKY EXPEDITION</div><h1>'+(win?'远征成功':run.endless?'无限远征结束':'远征结束')+'</h1><p>生存 '+Math.floor(elapsed)+' 秒 · Lv.'+run.level+' · 击败 '+kills+' 个敌人 · 击落 '+run.parries+' 发子弹 · 技能 '+run.skillUses+' 次</p>'+(win?'<p>首领已击败！保留当前等级、血量和强化，继续挑战无限怪潮。</p>':'')+'<p class="mechanicList">'+skillSummary()+'</p><div class="choices">'+(win?'<button data-endless="1">继续远征<small>无限刷怪</small></button>':'')+'<button data-role="'+p.role+'">再来一局</button><button data-menu="1">返回首页</button></div></div>';$('overlay').classList.remove('hide');for(let id of ['hud','skill'])$(id).classList.add('hide');}
-function continueEndless(){if(mode!=='victory'||!run.cleared||run.endless)return;run.endless=true;run.endlessStart=elapsed;spawnT=0;mode='play';keys.clear();releaseStick();$('overlay').classList.add('hide');for(let id of ['hud','skill'])$(id).classList.remove('hide');if(run.xp>=xpNeed())levelUp();hud();}
+function menu(){releaseStick();$('cover').classList.remove('hide');mode='menu';p=undefined;$('overlay').innerHTML=initial;$('overlay').classList.remove('hide');for(let id of ['hud','skill','castDock'])$(id).classList.add('hide');}function finish(win){if(win)run.cleared=true;mode=win?'victory':'end';keys.clear();releaseStick();$('overlay').innerHTML='<div class="panel"><div class="tag">SKY EXPEDITION</div><h1>'+(win?'远征成功':run.endless?'无限远征结束':'远征结束')+'</h1><p>生存 '+Math.floor(elapsed)+' 秒 · Lv.'+run.level+' · 击败 '+kills+' 个敌人 · 击落 '+run.parries+' 发子弹 · 技能 '+run.skillUses+' 次</p>'+(win?'<p>首领已击败！保留当前等级、血量和强化，继续挑战无限怪潮。</p>':'')+'<p class="mechanicList">'+skillSummary()+'</p><div class="choices">'+(win?'<button data-endless="1">继续远征<small>无限刷怪</small></button>':'')+'<button data-role="'+p.role+'">再来一局</button><button data-menu="1">返回首页</button></div></div>';$('overlay').classList.remove('hide');for(let id of ['hud','skill','castDock'])$(id).classList.add('hide');}
+function continueEndless(){if(mode!=='victory'||!run.cleared||run.endless)return;run.endless=true;run.endlessStart=elapsed;spawnT=0;mode='play';keys.clear();releaseStick();$('overlay').classList.add('hide');for(let id of ['hud','skill','castDock'])$(id).classList.remove('hide');if(run.xp>=xpNeed())levelUp();hud();}
 function runPanel(){let c=runStats(),v=[['攻击力',num(c.damage)],['攻击速度',num(1/c.attackInterval)+'/秒'],['扇形范围',pct(c.arcFraction)],['攻击距离',num(c.range)],['暴击率',pct(c.critChance)],['暴击伤害',pct(c.critMultiplier)],['经验吸收',num(CONFIG.progression.pickupRadius*(1+run.b.pickup))],['最大生命',num(p.max)],['移动速度',num(c.speed)],['冷却缩减',pct(1-run.b.cooldown)],['击杀回血',num(run.b.killHeal)]];let skills=Object.entries(SKILL_DEFS).map(([k,d])=>'<div class="skillTile"><b>'+d.name+' · '+d.type+' · '+(run.skills[k]?'Lv.'+run.skills[k]+'/4':'未学习')+'</b><small>'+skillText(k,run.skills[k])+'</small></div>').join('');return '<h3>基础属性</h3><div class="statsGrid">'+v.map(a=>'<div class="statTile">'+a[0]+'<b>'+a[1]+'</b></div>').join('')+'</div><h3>技能</h3><div class="skillGrid">'+skills+'</div><p class="legend">技能释放 '+run.skillUses+' 次 · 暴击 '+run.critHits+' 次 · 斩弹 '+run.parries+' 发</p>';}
 function viewDock(){
  $('overlay').innerHTML='<div class="viewDock">'+cameraPicker()+'<div class="bar"><button data-stats="1">本局属性</button><button data-resume="1">继续远征</button></div></div>';
@@ -637,9 +689,14 @@ function galleryDraw(){
   pitch=ratio;viewW=w/s;viewH=h/s/pitch;cam={x:-viewW/2,y:-cy/s/pitch};stage.render()
  } finally {cam=saved.cam;pitch=saved.pitch;viewW=saved.viewW;viewH=saved.viewH}
 }
-function showRunPanel(){fitting=null;$('overlay').innerHTML='<div class="panel runPanel"><h1>本局属性</h1><div class="tag">'+(stage?'3D · WEBGL':'2D · 兼容模式')+'</div>'+cameraPicker()+(stage?'<button class="inspect" data-inspect="1">角色图鉴 · 战士与怪物</button>':'')+runPanel()+'<div class="choices"><button data-resume="1">继续远征</button><button data-menu="1">返回首页</button></div></div>';$('overlay').classList.remove('hide');}
+function showRunPanel(){fitting=null;$('overlay').innerHTML='<div class="panel runPanel"><h1>本局属性</h1><div class="tag">'+(stage?'3D · WEBGL':'2D · 兼容模式')+'</div>'+castOptions()+cameraPicker()+(stage?'<button class="inspect" data-inspect="1">角色图鉴 · 战士与怪物</button>':'')+runPanel()+'<div class="choices"><button data-resume="1">继续远征</button><button data-menu="1">返回首页</button></div></div>';$('overlay').classList.remove('hide');}
 function pause(){if(mode==='play'){mode='pause';keys.clear();releaseStick();showRunPanel();}else if(mode==='pause'){fitting=null;mode='play';$('overlay').classList.add('hide');}}
-$('overlay').addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(mode==='pause'&&stage&&b.dataset.inspect){openFitting();return}
+$('overlay').addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(mode==='pause'&&b.dataset.cast){
+ setCastMode(b.dataset.cast==='auto');
+ for(const btn of $('overlay').querySelectorAll('[data-cast]'))btn.setAttribute('aria-pressed',String(btn===b));
+ return
+}
+if(mode==='pause'&&stage&&b.dataset.inspect){openFitting();return}
 if(fitting&&b.dataset.flip){fitting.index=(fitting.index+Number(b.dataset.flip)+roster.length)%roster.length;fitting.time=0;fitting.drag=null;showModel();return}
 if(fitting&&b.dataset.lens){fitting.angle=Number(b.dataset.lens);showModel();return}
 if(fitting&&b.dataset.act){fitting.action=b.dataset.act;fitting.time=0;for(const btn of panelRoot.querySelectorAll('[data-act]'))btn.setAttribute('aria-pressed',String(btn===b));return}
