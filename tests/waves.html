@@ -14,11 +14,11 @@ async function sample(w,h,scale,rage){
  app.Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  app.requestAnimationFrame=()=>{};
  await new Promise(resolve=>requestAnimationFrame(resolve));
- // Stage the four enemies only in this test. The real game chooses spawn points.
+ // Stage the five enemies only in this test. The real game chooses spawn points.
  // Keep the stills stable while the other frame takes focus and the storm plays.
  app.removeEventListener('blur',app.leaveBattle);
  app.hit=()=>false;
- const offsets={boss:[-125,-90],melee:[175,-125],archer:[-210,180],caster:[185,175]};
+ const offsets={boss:[-125,-90],melee:[175,-125],archer:[-210,180],caster:[210,142],priest:[-25,278]};
  let king,leaders={};
  const assign=e=>{
   const [x,y]=offsets[e.type];Object.assign(e,{x:1000+x,y:1000+y,dir:Math.atan2(-y,-x),cd:1})
@@ -28,13 +28,15 @@ async function sample(w,h,scale,rage){
  doc.querySelector('.launch').click();
  app.hurt=()=>{};
  for(let i=0;i<190;i++)app.step(.04);
- if(!king||Object.keys(leaders).length!==3)throw Error('首领生成失败');
- if(rage)king.hp=king.max*.46;
+ if(!king||Object.keys(leaders).length!==4)throw Error('首领生成失败');
+ king.hp=king.max*(rage?.46:.74);
  king.nextSlam=!rage;king.special=0;app.stoneAttack(king,.04);
  for(let i=0;i<(rage?18:10);i++)app.step(.04);
+ leaders.priest.cd=0;app.leadPriest(leaders.priest,.01);app.leadPriest(leaders.priest,.24);
+ if(leaders.priest.prayer!==king)throw Error("牧师目标错误");
  app.hud();app.draw();
- if(!doc.getElementById('kingTitle').textContent.includes('增伤 60% · 减伤 45%'))throw Error('护甲显示异常');
- document.querySelector('output').append(w+'×'+h+' '+doc.getElementById('kingTitle').textContent+' · 三将到齐 ✓　')
+ if(!doc.getElementById('kingTitle').textContent.includes('增伤 80% · 减伤 60%'))throw Error('护甲显示异常');
+ document.querySelector('output').append(w+'×'+h+' '+doc.getElementById('kingTitle').textContent+' · 牧师治疗石王 ✓　')
 }
 (async()=>{await sample(1280,720,.68,false);await sample(390,844,.9,true)})().catch(e=>document.querySelector('output').textContent=String(e))
 </script></html>

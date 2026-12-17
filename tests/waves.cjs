@@ -20,44 +20,85 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
    assert.deepEqual([...run.wave.alive].sort(),[...bosses].sort());
    assert(en.filter(e=>e.hp>0).length<=waveStats().cap)
   };
+  assert.equal(CONFIG.upgrades.killHeal,.5);
+  assert.equal(CONFIG.upgrades.killHealCap,1.5);
+  assert.equal(CONFIG.upgrades.healPerSecondCap,4);
+  const old=clone(CONFIG);Object.assign(old.upgrades,{killHeal:1,killHealCap:3,healPerSecondCap:8});
+  assert.deepEqual(migrateConfig(old).upgrades,CONFIG.upgrades);
+  start('warrior');p.hp=100;
+  for(let i=1;i<=3;i++){
+   options=[{k:'killHeal',kind:'attribute',n:'击杀回血'}];mode='upgrade';chooseUpgrade(0);
+   assert.equal(run.b.killHeal,.5*i);
+   const hp=p.hp;kill(en[i]);assert.equal(p.hp-hp,.5*i)
+  }
+  assert(!availableUpgrades().some(o=>o.k==='killHeal'));
+  kill(en[0]);assert.equal(p.hp,104);
+  const four=['melee','archer','caster','priest'];
   const expect=[
-   [['melee'],['archer','caster']],
-   [['archer'],['melee']],
-   [['caster'],['melee']],
-   [companies,companies]
+   [['melee','caster'],['archer'],72],
+   [['melee','archer'],['melee','archer'],144],
+   [companies,companies,216],
+   [companies,four,288]
   ];
   for(let round=0;round<4;round++){
-   CONFIG.game.maxEnemies=round===1?7:220;start('warrior');
+   CONFIG.game.maxEnemies=round===1?8:220;start('warrior');
    if(round===2){p.x=R;p.y=40}
    for(let i=0;i<4;i++){
-    const [troops,bosses]=expect[i],now=run.wave.start;
+    const [troops,bosses,total]=expect[i];
     assert.equal(run.wave.number,i+1);roster(troops,[]);
-    const size=en.length;
-    elapsed=now+7;advanceWave();assert.equal(en.length,size,'no trickle');
-    for(const age of [9,18,27,36,45,60]){
-     elapsed=now+age;advanceWave();roster(troops,age<36?[]:bosses)
+    const now=run.wave.start,units=en.slice();
+    if(round===3)elapsed+=7200;
+    advanceWave();assert.deepEqual(en,units);
+    let count=0;
+    while(run.wave.reserve||!run.wave.arrived){
+     const foot=en.filter(e=>!e.captain);
+     assert(foot.length>0&&foot.every(e=>troops.includes(e.type)));
+     count+=foot.length;assert(count<=total);
+     foot.forEach(kill);advanceWave()
     }
     assert.equal(run.wave.number,i+1);
-    chiefs().forEach(kill);advanceWave()
+    roster(en.some(e=>!e.captain)?[...new Set(en.filter(e=>!e.captain).map(e=>e.type))]:[],bosses);
+    const last=en.filter(e=>!e.captain);assert(last.every(e=>troops.includes(e.type)));
+    assert.equal(count+last.length,total);
+    if(last.length){
+     chiefs().forEach(kill);advanceWave();assert.equal(run.wave.number,i+1);
+     last.forEach(kill)
+    }else chiefs().forEach(kill);
+    advanceWave();assert.equal(run.wave.number,i+2);
+    if(round!==3)assert.equal(elapsed,now)
    }
-   assert.equal(elapsed,240);assert.equal(run.captainKills,7);
+   assert.equal(run.captainKills,10);
    assert(isFinal());roster(companies,[]);
    const king=en.find(e=>e.type==='boss');assert(king);
    const progress=t=>{elapsed=run.wave.start+t;en=en.filter(e=>e.hp>0);advanceWave()};
    progress(4.99);roster(companies,[]);assert.equal(kingDamage(king),26);
-   progress(5);roster(companies,companies);
-   assert.equal(kingBonus(),60);assert.equal(kingArmor(),45);
-   assert.equal(kingDamage(king),41.6);
-   const max=king.hp;hit(king,100);assert.equal(max-king.hp,55);
-   const [axe,bow,mage]=chiefs();
-   progress(10);assert.deepEqual(chiefs(),[axe,bow,mage]);
-   kill(bow);assert.equal(kingBonus(),40);assert.equal(kingArmor(),30);
-   progress(14.999);roster(companies,['melee','caster']);
-   progress(15);roster(companies,companies);assert(chiefs().includes(axe)&&chiefs().includes(mage));
+   progress(5);roster(companies,four);
+   assert.equal(kingBonus(),80);assert.equal(kingArmor(),60);
+   assert.equal(kingDamage(king),26*1.8);
+   const max=king.hp;hit(king,100);assert.equal(max-king.hp,40);
+   const [axe,bow,mage,priest]=chiefs();
+   for(const t of [king,priest,mage,bow,axe]){
+    for(const e of en)e.hp=e.max;
+    const troop=en.find(e=>!e.captain&&e!==king);
+    troop.hp=1; t.hp=t.max*.25;
+    const other=t===axe?mage:axe;other.hp=other.max*.5;
+    const before=t.hp;
+    priest.cd=0;leadCompany(priest,.01);assert.equal(priest.prayer,t);
+    leadCompany(priest,.7);assert.equal(t.hp,before+Math.min(150,Math.round(t.max*.12)));
+    assert.equal(troop.hp,1);assert.equal(other.hp,other.max*.5);
+    leadCompany(priest,.5);assert.equal(priest.prayer,null)
+   }
+   for(const e of en)e.hp=e.max;
+   bow.hp-=1;priest.cd=0;leadCompany(priest,.01);leadCompany(priest,.7);assert.equal(bow.hp,bow.max);
+   bow.hp-=5;priest.cd=0;leadCompany(priest,.01);
+   progress(10);assert.deepEqual(chiefs(),[axe,bow,mage,priest]);
+   kill(bow);leadCompany(priest,.7);assert(bow.hp<=0);assert.equal(kingBonus(),60);assert.equal(kingArmor(),45);
+   progress(14.999);roster(companies,['melee','caster','priest']);
+   progress(15);roster(companies,four);assert(chiefs().includes(axe)&&chiefs().includes(mage));
    chiefs().forEach(kill);
    for(const e of en)if(e.type!=='boss'&&!e.captain)kill(e);
    progress(18);roster(companies,[]);
-   progress(20);roster(companies,companies);
+   progress(20);roster(companies,four);
    obs=[];p.inv=100;autoStorm=false;
    for(const pt of [[R,R],[R,18],[18,R],[R*2-18,R]]){
     [p.x,p.y]=pt;zones=[];king.nextSlam=false;king.special=0;stoneAttack(king,.04);
@@ -79,13 +120,13 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
    assert.equal(shots.length,5);assert.equal(zones.filter(z=>z.slam).length,1);
    assert.equal(zones.filter(z=>!z.slam).length,2);
    if(round%2===0){
-    kill(king);kill(chiefs()[0]);progress(30);roster(companies,['archer','caster'])
+    kill(king);kill(chiefs()[0]);progress(30);roster(companies,['archer','caster','priest'])
    }else chiefs().forEach(kill);
    step(.02);assert.equal(mode,'play');
    if(!run.kingSlain)kill(king);else chiefs().forEach(kill);
-   step(.02);assert.equal(mode,'victory');assert.equal(run.captainKills,14);
+   step(.02);assert.equal(mode,'victory');assert.equal(run.captainKills,19);
    continueEndless();assert(run.endless);assert.equal(run.wave.number,6);
-   elapsed+=36;for(let k=0;k<4;k++)advanceWave();roster(companies,companies);
+   roster(companies,[]);
    assert(!en.some(e=>e.type==='boss'));
   }
   start('warrior');assert.equal(run.wave.number,1);assert.equal(run.captainKills,0);
@@ -95,8 +136,8 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
   spawn=spawnReal;elapsed+=.3;advanceWave();roster(companies,[]);assert(bossMade);
   spawn=(...a)=>a[1]&&a[0]==='caster'?false:spawnReal(...a);
   elapsed+=5;advanceWave();roster(companies,[]);
-  spawn=spawnReal;elapsed+=.3;advanceWave();roster(companies,companies);
-  console.log(innerWidth,innerHeight,'five formations, summons, cap, buffs, ten meteors, slam, victory and endless passed')
+  spawn=spawnReal;elapsed+=.3;advanceWave();roster(companies,four);
+  console.log(innerWidth,innerHeight,'immediate clear, half healing, priest, five formations, summons, cap, buffs, ten meteors, slam, victory and endless passed')
  }
  eval(src+'\n('+verify.toString()+')()')
 }
