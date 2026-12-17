@@ -6,6 +6,7 @@ const src=html.split('<script>')[1].split('</script>')[0];
 for(const touch of [false,true])check(touch);
 function check(touch){
  const events={},elements={},noop=()=>{},calls=[];
+ const setTimeout=fn=>{events.timer=fn;return 1},clearTimeout=noop;
  const innerWidth=touch?390:1280,innerHeight=touch?844:720,devicePixelRatio=touch?2:1;
  const window={PointerEvent:class{},location:{search:'?v=test'}};
  const addEventListener=(k,f)=>events[k]=f,requestAnimationFrame=noop;
@@ -17,6 +18,8 @@ function check(touch){
  const proxy=o=>new Proxy(o,{get:(obj,k)=>k in obj?obj[k]:noop});
  function element(id){
   const el={style:{setProperty:noop},classList:{add:noop,remove:noop,toggle:noop},innerHTML:'',
+   getBoundingClientRect:()=>({left:0,top:0,width:innerWidth,height:innerHeight}),
+   remove:noop,appendChild:noop,querySelector:key=>element(key),querySelectorAll:()=>[element('a'),element('b'),element('c')],
    addEventListener:(k,f)=>events[id+k]=f,getContext(type){
     if(type==='2d')return proxy({...methods});
     assert.equal(type,'webgl2');
@@ -58,10 +61,31 @@ function check(touch){
    const chosen=options[i].n;
    const pick=()=>touch?events.overlayclick({target:{closest:()=>({dataset:{upgrade:String(i)}})}}):
       events.keydown({key:String(1+i),code:'Digit'+(1+i),preventDefault:noop});
-   pick();pick();assert.equal(run.picks.length,old+1);
+   pick();pick();selectCard((i+1)%3);
+   assert.equal(pendingCard.i,i);assert.equal(mode,'upgrade');assert.equal(run.picks.length,old);
+   assert.equal((panel.match(/class="sigil"/g)||[]).length,3);
+   const done=events.timer;
+   if(i===0)events.blur();
+   else if(i===1)pendingCard.done();
+   else done();
+   done();assert.equal(run.picks.length,old+1);
+   if(i===0){assert.equal(mode,'pause');pause()}
    assert.equal(run.picks.at(-1),chosen);assert.equal(mode,'play');
    assert($('picked').textContent.includes(chosen));
   }
+  run.xp=xpNeed()+200;levelUp();const before=run.picks.length;
+  selectCard(2);const end=events.timer;end();
+  assert.equal(mode,'upgrade');selectCard(0);end();
+  assert.equal(run.picks.length,before+1);assert.equal(pendingCard.i,0);
+  events.timer();assert.equal(run.picks.length,before+2);
+  previewCards();assert.equal(mode,'upgrade');assert(run.preview);
+  assert.deepEqual(options.map(o=>o.k),['back','cooldown','storm']);
+  selectCard(2);events.timer();assert.equal(mode,'cardPreview');assert.equal(run.skills.storm,2);
+  events.overlayclick({target:{closest:()=>({dataset:{demo:'1'}})}});
+  assert.equal(mode,'upgrade');assert.equal(run.skills.storm,1);
+  selectCard(0);events.timer();assert.equal(run.skills.back,1);
+  events.overlayclick({target:{closest:()=>({dataset:{role:'warrior'}})}});
+  assert.equal(mode,'play');assert.equal(run.skills.back,0);assert.equal(run.level,1);
   console.log(innerWidth,innerHeight,'3D','passed')
  }
  eval(src+'\n('+test.toString()+')()');

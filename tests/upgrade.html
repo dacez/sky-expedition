@@ -15,15 +15,20 @@ async function show(w,h,scale){
  app.availableUpgrades=()=>{
   const cards=new Map();
   for(let n=0;n<150;n++)for(const c of pool())cards.set(c.k,c);
-  return ['back','cooldown','storm'].map(k=>cards.get(k))
+  return (new URLSearchParams(location.search).get('keys')||'back,cooldown,storm').split(',').map(k=>cards.get(k))
  };
  for(let i=0;i<5;i++)app.hit({hp:1,type:'melee',x:1000,y:1000},1);
  app.collectXP(.1);
  const panel=doc.querySelector('.upgradePanel'),cards=[...doc.querySelectorAll('.boon')];
- const fit=panel.scrollHeight<=panel.clientHeight+1&&cards.length===3&&cards.every(b=>b.scrollWidth<=b.clientWidth+1&&b.getBoundingClientRect().bottom<=h);
+ await Promise.all(cards.flatMap(b=>b.getAnimations({subtree:true}).map(a=>a.finished)));
+ const fit=panel.scrollHeight<=panel.clientHeight+1&&cards.length===3&&cards.every(b=>b.scrollWidth<=b.clientWidth+1&&b.getBoundingClientRect().bottom<=h&&
+  b.getBoundingClientRect().top>=0&&b.offsetTop===cards[0].offsetTop&&
+  [...b.querySelectorAll('.foil>span,.foil>strong')].every(n=>n.scrollWidth<=b.clientWidth-4));
  const report=document.querySelector('output');
  report.append(w+'×'+h+' '+(fit?'✓':'需检查')+'　');
- doc.addEventListener('click',e=>{if(e.target.closest('.boon'))report.append(doc.querySelector('#picked').textContent+'　')});
+ doc.addEventListener('animationstart',e=>{if(['claimCard','discard','absorb'].includes(e.animationName))report.append(e.animationName+' ')});
+ const status=doc.querySelector('#picked');
+ new MutationObserver(()=>report.append(status.textContent+' ')).observe(status,{childList:true});
 }
 (async()=>{
  const q=new URLSearchParams(location.search);
