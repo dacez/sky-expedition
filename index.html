@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.26 · 3D</title><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.27</title><style>
 :root{--ivory:#fff7d9;--gold:#ffd77e;--navy:#172941;--edge:#8b5831;--pad:clamp(12px,2.6vw,40px);--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#172941;color:var(--ivory);font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -283,6 +283,7 @@ body:has(#overlay:not(.hide) .fitting) #castDock{visibility:hidden}
  .viewDock .angles,.viewDock .bar{flex-direction:row}
  .viewDock .angles button,.viewDock .bar button{font-size:12px;min-height:38px}
 }
+#buildStamp{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));color:#ffecb5;background:#10243bd9;border:1px solid #ffe09c80;padding:5px 11px;border-radius:15px;font-size:12px;line-height:16px;letter-spacing:.03em;pointer-events:none}
 </style></head><body>
 <canvas id="game" tabindex="0" aria-label="战场，使用 WASD 或方向键移动"></canvas><div id="cover"></div>
 <div id="hud" class="hide">
@@ -300,6 +301,7 @@ body:has(#overlay:not(.hide) .fitting) #castDock{visibility:hidden}
 <button id="skill" aria-label="剑刃风暴" class="hide"><span aria-hidden="true" class="hitArea"></span><svg viewBox="0 0 80 80"><path fill="#ffe79b" d="M6 43Q4 2 57 9 22 9 26 34L8 48zm68-6q2 41-51 34 35 0 31-25l18-14z"/><path d="M65 10l-2 18-29 27-8-8 27-31zM13 45l5-5 23 23-6 5-8-8-10 10-6-6 10-10z" fill="#fff8db" stroke="#3b5b94" stroke-width="2"/><path d="M64 12 34 54l-4-4z" fill="#78edff"/></svg><span id="cooldown"></span><span id="key">空格</span><span id="rank">Ⅰ</span></button>
 </div>
 <div id="overlay">
+<span id="buildStamp"></span>
 <div class="landing">
  <div class="logo"><svg class="emblem" viewBox="0 0 250 64" aria-hidden="true"><defs><path id="wing" d="M111 40Q90 2 12 17q25 2 38 12L37 28q9 9 32 10l-10 4q17 8 32 5l-6 6q18 0 27-10L58 23q29 3 53 17Z"/></defs>
  <use href="#wing"/><use href="#wing" transform="translate(250) scale(-1 1)"/>
@@ -679,11 +681,16 @@ function badge(k){
  return '<svg viewBox="0 0 36 36" aria-hidden="true"><path fill-rule="evenodd" d="'+(shapes[k]||shapes.hp)+'"/></svg>';
 }
 const initial=$('overlay').innerHTML;
+const gameVersion=(document.title||'').split(' · ')[1]||'';
+function buildLabel(){return gameVersion+(stage?' · 3D':' · 2D 兼容模式')}
+function updateStamp(){
+ if(mode==='menu'&&$('buildStamp'))label('buildStamp',buildLabel())
+}
 function showConfig(){mode='config';$('overlay').innerHTML='<div class="panel configPanel"><h2>统一数值配置</h2><p>修改后从下一局开始生效。所有数据集中在 HTML 内的 CONFIG。默认时间单位为秒，距离为地图单位。</p><form id="configForm">'+Object.entries(CONFIG).filter(([group])=>group!=='mage').map(([group,values])=>'<fieldset><legend>'+LABELS[group][0]+'</legend><div class="configGrid">'+Object.entries(values).map(([key,value],i)=>'<label>'+LABELS[group][i+1]+'<input type="number" required step="any" data-group="'+group+'" data-key="'+key+'" value="'+value+'"></label>').join('')+'</div></fieldset>').join('')+'<p id="configError"></p><div class="actions"><button class="settingsBtn" type="submit">保存配置</button><button class="settingsBtn" type="button" data-reset="1">恢复默认</button><button class="settingsBtn" type="button" data-menu="1">返回首页</button></div></form></div>';$('overlay').classList.remove('hide');$('configForm').onsubmit=e=>{e.preventDefault();let next=clone(CONFIG);for(let i of e.target.querySelectorAll('input')){let v=Number(i.value);if(i.value===''||!Number.isFinite(v)||v<0||v>100000){$('configError').textContent='请输入 0 到 100000 之间的有效数值。';return;}next[i.dataset.group][i.dataset.key]=v;}let m=next.map,g=next.game,w=next.warrior,a=next.mage;if(!validGrowth(next)||m.radius<450||m.radius>3000||m.obstacleSpacing<160||m.obstacleSkipChance>1||m.stoneChance>1||m.safeCenter>=m.radius||g.duration<1||g.maxEnemies<1||g.maxEnemies>500||g.initialEnemies>g.maxEnemies||g.spawnMinDistance<50||g.spawnMaxDistance<g.spawnMinDistance||g.spawnMaxDistance>m.radius*2||g.spawnMinDistance>=m.radius*1.5||a.skillCount<1||a.skillCount>100||!Number.isInteger(a.skillCount)||!Number.isInteger(g.maxEnemies)||!Number.isInteger(g.initialEnemies)||Object.entries(next).some(([k,o])=>Object.entries(o).some(([key,v])=>/^(hp|crateHP|radius|attackInterval|skillCooldown|projectileSpeed|projectileLife|projectileRadius|homingTurnRate|range|areaRadius|warningTime)$/.test(key)&&v<=0))){$('configError').textContent='配置不合理：请检查地图半径、概率、刷新间隔、生命值、扇形角度、技能数量及范围。';return;}CONFIG=next;try{localStorage.setItem('sky-expedition-v09',JSON.stringify(CONFIG));}catch{}menu();};}
 function validGrowth(n){if(!Object.entries(DEFAULT_CONFIG).every(([k,o])=>n[k]&&Object.keys(o).every(key=>typeof n[k][key]==='number'&&Number.isFinite(n[k][key])&&n[k][key]>=0)))return false;let p=n.progression,u=n.upgrades,w=n.waves,l=n.elite,f=n.feedback,st=n.storm,b=n.warrior,sr=n.skillRules;return p.baseXP>=1&&p.maxOrbs>=1&&p.maxOrbs<=1500&&p.magnetSpeed>0&&p.pickupRadius>0&&u.cooldown<1&&u.cooldownReductionCap<1&&u.critChanceCap<=1&&b.critChance<=u.critChanceCap&&b.critMultiplier>=1&&b.critMultiplier<=u.critMultiplierCap&&u.coreWeight>0&&u.utilityWeight>0&&sr.skillWeight>0&&b.arcFraction>0&&b.arcFraction<=b.arcCap&&b.arcCap<=.5&&u.arcStep<=.5&&n.endless.rateStart<=n.endless.rateMax&&n.endless.rateMax<=30&&n.endless.speedMax>=1+w.speedIncrease&&st.tickInterval>=.05&&st.minCooldown>=7&&w.archerShare+w.casterShare<=1&&w.maxEnemyShots<=200&&l.chance<=1&&l.startFraction<=1&&l.hpMultiplier>=1&&l.sizeMultiplier>=1&&l.sizeMultiplier<=2&&f.maxParticles<=90&&[sr.projectileParry,f.particles,f.sound,f.critNumbers].every(v=>v===0||v===1)&&[1,2,3,4,5].every(i=>w['rate'+i]<=30&&w['cap'+i]>=1&&w['cap'+i]<=500&&w['hp'+i]>0&&w['damage'+i]>0)&&[1,2,3,4].every(i=>n.shockwave['chance'+i]<=1&&n.shockwave['radius'+i]>0&&n.shockwave['radius'+i]<=500&&n.shockwave['damage'+i]>0&&Number.isInteger(n.backSlash['every'+i])&&n.backSlash['every'+i]>=1&&n.criticalFollow['range'+i]>0&&n.criticalFollow['range'+i]<=3&&st['duration'+i]>=st.tickInterval&&st['duration'+i]<=5&&st['duration'+i]<st.minCooldown&&st['cooldown'+i]>=st.minCooldown&&st['range'+i]>=1&&st['range'+i]<=4);}
 function migrateConfig(old){let n=clone(DEFAULT_CONFIG);if(!old)return n;for(let [g,o] of Object.entries(n))for(let k of Object.keys(o)){let v=old[g]?.[k];if(typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100000)o[k]=v;}if(old.evolutions?.projectileParry===0||old.evolutions?.projectileParry===1)n.skillRules.projectileParry=old.evolutions.projectileParry;n.feedback.maxParticles=Math.min(90,n.feedback.maxParticles);if(old.game?.maxEnemies===85)n.game.maxEnemies=220;if(old.mage?.damage===17)n.mage.damage=24;if(old.boss?.hp===450)n.boss.hp=1800;if(old.upgrades?.cooldownReductionCap===.35)n.upgrades.cooldownReductionCap=.42;return validGrowth(n)?n:clone(DEFAULT_CONFIG);}
 try{let saved=JSON.parse(localStorage.getItem('sky-expedition-v09')||'null');if(saved&&validGrowth(saved))CONFIG=saved;else if(!saved){let old=JSON.parse(localStorage.getItem('sky-expedition-v08')||localStorage.getItem('sky-expedition-v06')||localStorage.getItem('sky-expedition-v05')||localStorage.getItem('sky-expedition-v04')||localStorage.getItem('sky-expedition-v03')||'null');if(old)CONFIG=migrateConfig(old);}}catch{}
-function menu(){releaseStick();$('cover').classList.remove('hide');mode='menu';p=undefined;$('overlay').innerHTML=initial;$('overlay').classList.remove('hide');for(let id of ['hud','skill','castDock'])$(id).classList.add('hide');}function finish(win){if(win)run.cleared=true;mode=win?'victory':'end';keys.clear();releaseStick();$('overlay').innerHTML='<div class="panel"><div class="tag">SKY EXPEDITION</div><h1>'+(win?'远征成功':run.endless?'无限远征结束':'远征结束')+'</h1><p>生存 '+Math.floor(elapsed)+' 秒 · Lv.'+run.level+' · 击败 '+kills+' 个敌人 · 击落 '+run.parries+' 发子弹 · 技能 '+run.skillUses+' 次</p>'+(win?'<p>首领已击败！保留当前等级、血量和强化，继续挑战无限怪潮。</p>':'')+'<p class="mechanicList">'+skillSummary()+'</p><div class="choices">'+(win?'<button data-endless="1">继续远征<small>无限刷怪</small></button>':'')+'<button data-role="'+p.role+'">再来一局</button><button data-menu="1">返回首页</button></div></div>';$('overlay').classList.remove('hide');for(let id of ['hud','skill','castDock'])$(id).classList.add('hide');}
+function menu(){releaseStick();$('cover').classList.remove('hide');mode='menu';p=undefined;$('overlay').innerHTML=initial;updateStamp();$('overlay').classList.remove('hide');for(let id of ['hud','skill','castDock'])$(id).classList.add('hide');}function finish(win){if(win)run.cleared=true;mode=win?'victory':'end';keys.clear();releaseStick();$('overlay').innerHTML='<div class="panel"><div class="tag">SKY EXPEDITION</div><h1>'+(win?'远征成功':run.endless?'无限远征结束':'远征结束')+'</h1><p>生存 '+Math.floor(elapsed)+' 秒 · Lv.'+run.level+' · 击败 '+kills+' 个敌人 · 击落 '+run.parries+' 发子弹 · 技能 '+run.skillUses+' 次</p>'+(win?'<p>首领已击败！保留当前等级、血量和强化，继续挑战无限怪潮。</p>':'')+'<p class="mechanicList">'+skillSummary()+'</p><div class="choices">'+(win?'<button data-endless="1">继续远征<small>无限刷怪</small></button>':'')+'<button data-role="'+p.role+'">再来一局</button><button data-menu="1">返回首页</button></div></div>';$('overlay').classList.remove('hide');for(let id of ['hud','skill','castDock'])$(id).classList.add('hide');}
 function continueEndless(){if(mode!=='victory'||!run.cleared||run.endless)return;run.endless=true;run.endlessStart=elapsed;spawnT=0;mode='play';keys.clear();releaseStick();$('overlay').classList.add('hide');focusBattle();for(let id of ['hud','skill','castDock'])$(id).classList.remove('hide');if(run.xp>=xpNeed())levelUp();hud();}
 function runPanel(){let c=runStats(),v=[['攻击力',num(c.damage)],['攻击速度',num(1/c.attackInterval)+'/秒'],['扇形范围',pct(c.arcFraction)],['攻击距离',num(c.range)],['暴击率',pct(c.critChance)],['暴击伤害',pct(c.critMultiplier)],['经验吸收',num(CONFIG.progression.pickupRadius*(1+run.b.pickup))],['最大生命',num(p.max)],['移动速度',num(c.speed)],['冷却缩减',pct(1-run.b.cooldown)],['击杀回血',num(run.b.killHeal)]];let skills=Object.entries(SKILL_DEFS).map(([k,d])=>'<div class="skillTile"><b>'+d.name+' · '+d.type+' · '+(run.skills[k]?'Lv.'+run.skills[k]+'/4':'未学习')+'</b><small>'+skillText(k,run.skills[k])+'</small></div>').join('');return '<h3>基础属性</h3><div class="statsGrid">'+v.map(a=>'<div class="statTile">'+a[0]+'<b>'+a[1]+'</b></div>').join('')+'</div><h3>技能</h3><div class="skillGrid">'+skills+'</div><p class="legend">技能释放 '+run.skillUses+' 次 · 暴击 '+run.critHits+' 次 · 斩弹 '+run.parries+' 发</p>';}
 function viewDock(){
@@ -747,7 +754,7 @@ function galleryDraw(){
   if(preview){ctx.save();ctx.setTransform(s,0,0,s*pitch,w/2,cy);tempest(stormCue,true);ctx.restore()}
  } finally {cam=saved.cam;pitch=saved.pitch;viewW=saved.viewW;viewH=saved.viewH}
 }
-function showRunPanel(){fitting=null;$('overlay').innerHTML='<div class="panel runPanel"><h1>本局属性</h1><div class="tag">'+(stage?'3D · WEBGL':'2D · 兼容模式')+'</div>'+castOptions()+cameraPicker()+(stage?'<button class="inspect" data-inspect="1">角色图鉴 · 战士与怪物</button>':'')+runPanel()+'<div class="choices"><button data-resume="1">继续远征</button><button data-menu="1">返回首页</button></div></div>';$('overlay').classList.remove('hide');}
+function showRunPanel(){fitting=null;$('overlay').innerHTML='<div class="panel runPanel"><h1>本局属性</h1><div class="tag">' +buildLabel()+'</div>'+castOptions()+cameraPicker()+(stage?'<button class="inspect" data-inspect="1">角色图鉴 · 战士与怪物</button>':'')+runPanel()+'<div class="choices"><button data-resume="1">继续远征</button><button data-menu="1">返回首页</button></div></div>';$('overlay').classList.remove('hide');}
 function pause(){if(mode==='play'){mode='pause';keys.clear();releaseStick();showRunPanel();}else if(mode==='pause'){fitting=null;mode='play';$('overlay').classList.add('hide');focusBattle();}}
 $('overlay').addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(mode==='pause'&&b.dataset.cast){
  setCastMode(b.dataset.cast==='auto');
@@ -1207,7 +1214,7 @@ function gust(angle,rad,span,width,coil,alpha,rise,bright){
  ctx.restore()
 }
 function spiritSword(length){
- ctx.save();ctx.scale(length/100,length/100);
+ ctx.save();ctx.scale(length/100,length/88);
  // Faceted ice blade, swept brass guard and a sapphire in the hilt.
  shape([-14,-3,10,-4,13,4,-14,3],'#143a77','#ffe699',1.8);
  shape([4,0,21,-9,79,-5,103,0,79,5,21,9],'#0076da','#13549a',3);
@@ -1246,15 +1253,15 @@ function tempest(cue,front){
  ctx.save();ctx.translate(x,y);
  if(!front){
   if(CONFIG.feedback.particles){ctx.save();shearWind(s,opacity);ctx.restore()}
-  // Three independently banking blades carve through different altitudes.
+  // Store each tip and bank once. Draw steel after the scene and both wakes.
+  cue.blades=[];
   for(let i=0;i<3;i++){
    const b=s.startAngle+TAU*i/3+5.35*t+.19*Math.sin(t*6+i*3);
-   const wave=Math.sin(8*t+i*2.1),d=r*(.45+.48*power+.054*wave);
-   const length=Math.min(105,r*.47)*(.72+.28*power)*(.94+.09*wave);
-   ctx.save();ctx.translate(0,-(12+wave*24)*power);
+   const wave=Math.sin(8*t+i*2.1),d=r*(.59+.35*power+.044*wave),altitude=(12+wave*24)*power;
+   const length=Math.min(108,r*.49)*(.42+.58*power)*(.94+.09*wave);
+   ctx.save();ctx.translate(0,-altitude);
    gust(b,d,1.47+.25*wave,24+wave*6,.49,opacity*.87,20*wave,false);
-   ctx.rotate(b);ctx.translate(d,0);ctx.rotate(.52+.28*wave);
-   ctx.translate(-length,0);ctx.globalAlpha=opacity;spiritSword(length);
+   cue.blades.push({angle:b,dist:d,bank:.52+.28*wave,length,altitude});
    ctx.restore()
   }
   // A new pair of cutting waves on every damage pulse.
@@ -1287,6 +1294,18 @@ function tempest(cue,front){
  ctx.translate(reach,0);halo(0,0,24,'#e3ffffe0','#00beff00');
  shape([-18,0,-3,-3,0,-15,3,-3,21,0,3,3,0,15,-3,3],'#fffceb');
  ctx.restore();
+ if(front&&cue.blades){
+  for(const blade of cue.blades){
+   ctx.save();
+   ctx.translate(0,-blade.altitude);
+   ctx.rotate(blade.angle);ctx.translate(blade.dist,0);ctx.rotate(blade.bank);
+   ctx.globalAlpha=opacity;
+   halo(0,0,13,'#ebffffe6','#20bcff00');
+   ctx.translate(-blade.length,0);
+   spiritSword(blade.length);
+   ctx.restore()
+  }
+ }
  ctx.restore()
 }
 // A meteor is the visual countdown of a caster zone. No independent timer or collision.
@@ -2397,6 +2416,7 @@ function stagePaint(){
 function useSprites(){
  if(!stage)return;
  stage=null;
+ updateStamp();
  if(p)p.cut=null;
  resize();
  if(mode==='pause')showRunPanel()
@@ -2434,6 +2454,7 @@ function drawScene(){if(fitting&&stage){galleryDraw();return}
 
 try{if(document.createElement&&!compatibilityMode)stage=makeStage()}catch(error){console.warn('WebGL unavailable',error)}
 if(stage)resize();
+updateStamp();
 // Count consecutive slow play frames only. Loading and background gaps don't count.
 function monitorFrame(ms){
  if(mode!=='play'||!stage||document.hidden||ms>2500||ms<100){slowFrames=0;return}
