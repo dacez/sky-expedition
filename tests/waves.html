@@ -26,11 +26,14 @@ async function sample(w,h,scale,rage){
  app.advanceBoss=e=>{king=e;assign(e)};
  app.leadCompany=e=>{leaders[e.type]=e;assign(e)};
  doc.querySelector('.launch').click();
- for(let i=0;i<68;i++)app.step(.04);
+ app.hurt=()=>{};
+ for(let i=0;i<190;i++)app.step(.04);
  if(!king||Object.keys(leaders).length!==3)throw Error('首领生成失败');
- if(rage){king.hp=king.max*.46;app.stoneAttack(king,1)}
+ if(rage)king.hp=king.max*.46;
+ king.nextSlam=!rage;king.special=0;app.stoneAttack(king,.04);
+ for(let i=0;i<(rage?18:10);i++)app.step(.04);
  app.hud();app.draw();
- if(!doc.getElementById('kingTitle').textContent.includes('45%'))throw Error('护甲显示异常');
+ if(!doc.getElementById('kingTitle').textContent.includes('增伤 60% · 减伤 45%'))throw Error('护甲显示异常');
  document.querySelector('output').append(w+'×'+h+' '+doc.getElementById('kingTitle').textContent+' · 三将到齐 ✓　')
 }
 (async()=>{await sample(1280,720,.68,false);await sample(390,844,.9,true)})().catch(e=>document.querySelector('output').textContent=String(e))

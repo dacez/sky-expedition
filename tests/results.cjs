@@ -23,7 +23,7 @@ function test(){
   pause();click({audio:'music'});click({audio:'effects'});pause();assert.equal(theme,'field');
   sound('hit');assert.equal(voices.size,0);
   pause();click({audio:'effects'});pause();sound('hit');assert.equal(voices.size,1);
-  obs=[];en=[];elapsed=300;beginWave(FINAL_WAVE);step(.02);
+  obs=[];en=[];elapsed=295;beginWave(FINAL_WAVE);elapsed=300;advanceWave();step(.02);
   const boss=en.find(e=>e.type==='boss');assert(boss);
   hurt(17);hurt(99);assert.equal(run.taken,17);assert.equal(p.hp,143);
   hit({hp:5,w:44},100);assert.equal(run.dealt,0);
