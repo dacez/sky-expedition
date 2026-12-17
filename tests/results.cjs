@@ -23,13 +23,15 @@ function test(){
   pause();click({audio:'music'});click({audio:'effects'});pause();assert.equal(theme,'field');
   sound('hit');assert.equal(voices.size,0);
   pause();click({audio:'effects'});pause();sound('hit');assert.equal(voices.size,1);
-  obs=[];en=[];elapsed=300;step(.02);
+  obs=[];en=[];elapsed=300;beginWave(FINAL_WAVE);step(.02);
   const boss=en.find(e=>e.type==='boss');assert(boss);
   hurt(17);hurt(99);assert.equal(run.taken,17);assert.equal(p.hp,143);
   hit({hp:5,w:44},100);assert.equal(run.dealt,0);
   const initial=boss.hp;hit(boss,1e6);step(.02);
   assert.equal(run.dealt,initial);assert.equal(run.bestCombo,1);assert.equal(kills,1);
-  assert.equal(mode,'victory');assert.equal(theme,'victory');assert(!track.src.loop);
+  assert.equal(mode,'play');assert(run.kingSlain);
+  for(const e of en.filter(e=>e.captain))hit(e,1e6);
+  step(.02);assert.equal(mode,'victory');assert.equal(theme,'victory');assert(!track.src.loop);
   assert.match(elements.overlay.innerHTML,/胜利/);assert.match(elements.overlay.innerHTML,/05:00/);
   const state=run;click({endless:'1'});assert.equal(run,state);assert(run.endless);assert.equal(theme,'field');
   elapsed+=16;p.inv=0;hurt(500,'熔岩石王');assert.equal(run.taken,160);

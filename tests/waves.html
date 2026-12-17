@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>晴空远征 · 决战画面测试</title>
+<style>body{margin:0;background:#13243c;color:white;font:14px system-ui}main{display:flex;gap:8px}section{overflow:hidden}iframe{border:0;transform-origin:0 0}</style>
+<main></main><output></output>
+<script>
+async function sample(w,h,scale,rage){
+ const pane=document.createElement('section'),frame=document.createElement('iframe');
+ pane.style.width=w*scale+'px';pane.style.height=h*scale+'px';
+ frame.width=w;frame.height=h;frame.style.transform='scale('+scale+')';
+ const loaded=new Promise(resolve=>frame.onload=resolve);
+ frame.src='../index.html?preview=final';pane.append(frame);document.querySelector('main').append(pane);await loaded;
+ const app=frame.contentWindow,doc=app.document;
+ if(!doc.getElementById('buildStamp').textContent.includes('3D'))throw Error('需要 WebGL 2');
+ let seed=433;
+ app.Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ app.requestAnimationFrame=()=>{};
+ await new Promise(resolve=>requestAnimationFrame(resolve));
+ // Stage the four enemies only in this test. The real game chooses spawn points.
+ // Keep the stills stable while the other frame takes focus and the storm plays.
+ app.removeEventListener('blur',app.leaveBattle);
+ app.hit=()=>false;
+ const offsets={boss:[-125,-90],melee:[175,-125],archer:[-210,180],caster:[185,175]};
+ let king,leaders={};
+ const assign=e=>{
+  const [x,y]=offsets[e.type];Object.assign(e,{x:1000+x,y:1000+y,dir:Math.atan2(-y,-x),cd:1})
+ };
+ app.advanceBoss=e=>{king=e;assign(e)};
+ app.leadCompany=e=>{leaders[e.type]=e;assign(e)};
+ doc.querySelector('.launch').click();
+ for(let i=0;i<68;i++)app.step(.04);
+ if(!king||Object.keys(leaders).length!==3)throw Error('首领生成失败');
+ if(rage){king.hp=king.max*.46;app.stoneAttack(king,1)}
+ app.hud();app.draw();
+ if(!doc.getElementById('kingTitle').textContent.includes('45%'))throw Error('护甲显示异常');
+ document.querySelector('output').append(w+'×'+h+' '+doc.getElementById('kingTitle').textContent+' · 三将到齐 ✓　')
+}
+(async()=>{await sample(1280,720,.68,false);await sample(390,844,.9,true)})().catch(e=>document.querySelector('output').textContent=String(e))
+</script></html>

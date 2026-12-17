@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.32</title><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.33</title><style>
 :root{--ivory:#fff7d9;--gold:#ffd77e;--navy:#172941;--edge:#8b5831;--pad:clamp(12px,2.6vw,40px);--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#172941;color:var(--ivory);font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -410,6 +410,24 @@ body:has(#overlay:not(.hide) .fitting) #castDock{visibility:hidden}
 .practice{width:min(340px,90vw);padding:12px 12px clamp(12px,7vh,75px);text-align:center}
 .practice strong{font-size:20px;color:#ffedaf;text-shadow:0 2px 5px #02132b,0 0 6px #031a2e}
 .practice .choices{margin-top:14px}
+#waveInfo,#waveNotice{position:absolute;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
+#waveInfo{top:calc(var(--margin) + 56px);padding:4px 16px;background:linear-gradient(90deg,transparent,#0d2039ed 13% 87%,transparent);font-size:14px;color:#ffedb4;line-height:1.3}
+#waveNotice{top:17%;width:min(410px,90%);padding:11px 0 13px;background:linear-gradient(90deg,transparent,#102241e6 23% 77%,transparent);animation:announce .28s ease-out}
+#waveNotice b{display:block;font:900 clamp(21px,4vw,30px)/1.3 var(--serif);color:#ffdf8b;text-shadow:0 2px 3px #44221c}
+#waveDetail{font-size:14px;line-height:1.7;color:#fffae6}
+#combo{top:calc(var(--margin) + 84px)}
+#bossbar{width:min(43vw,390px);font-size:14px;bottom:max(4%,calc(env(safe-area-inset-bottom) + 8px));letter-spacing:0}
+#bossbar.angry #bosshp{background:linear-gradient(#ffdb5f,#fc3d19)}
+#bossbar.angry{color:#ffe38f}
+@keyframes announce{from{opacity:0;transform:translate(-50%,-6px)}}
+@media(max-width:600px),(max-height:520px){
+ #waveInfo{top:calc(var(--margin) + 39px);font-size:12px;padding:3px 10px}
+ #combo{top:calc(var(--margin) + 62px);left:50%;font-size:12px}
+ #bossbar{width:38vw;font-size:12px}
+ #waveNotice{top:21%;padding:6px 0}
+ #waveDetail{font-size:13px}
+}
+@media(max-height:500px){#waveNotice{top:26%}#waveNotice b{font-size:19px}}
 </style></head><body>
 <canvas id="game" tabindex="0" aria-label="战场，使用 WASD 或方向键移动"></canvas><div id="cover"></div>
 <div id="hud" class="hide">
@@ -419,7 +437,9 @@ body:has(#overlay:not(.hide) .fitting) #castDock{visibility:hidden}
  <div id="clock"><svg viewBox="0 0 24 24"><path d="M5 2h14v3l-5 7 5 7v3H5v-3l5-7-5-7zm3 3 4 5 4-5zm4 10-4 5h8z" fill-rule="evenodd"/></svg><span id="timer"></span></div>
  <div id="counter"><div id="score" aria-label="击败数"><svg viewBox="0 0 24 24"><path d="M5 18C-2 15 0 2 12 2s14 13 7 16v4h-3v-3h-2v3h-4v-3H8v3H5z" fill="#ffedc8"/><path fill="#1c2940" d="M4 10l6 2q-1 6-6 2zm16 0-6 2q1 6 6 2zm-8 3-2 4h4z"/></svg><span id="kills">0</span></div><button id="pause" aria-label="暂停"><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg></button></div>
  <canvas id="radar" width="300" height="300" aria-label="小地图"></canvas><div id="combo"></div><div id="picked" role="status" class="hide"></div>
- <div id="bossbar" hidden>熔岩石王<div><div id="bosshp"></div></div></div>
+ <div id="waveInfo"></div>
+ <div id="waveNotice" hidden><b id="waveTitle"></b><span id="waveDetail"></span></div>
+ <div id="bossbar" hidden><span id="kingTitle">熔岩石王</span><div><div id="bosshp"></div></div></div>
 </div>
 <div id="joy" aria-hidden="true"><div id="knob"></div></div>
 <div id="castDock" class="hide">
@@ -451,7 +471,7 @@ const DEFAULT_CONFIG = {
  melee:{hp:48,speed:112,radius:17,damage:10,attackInterval:0.85},
  archer:{hp:40,speed:85,radius:15,damage:9,attackInterval:1.5,range:350,idealRange:220,projectileSpeed:240,projectileLife:2,projectileRadius:6},
  caster:{hp:56,speed:75,radius:17,damage:16,attackInterval:4,range:420,idealRange:260,areaRadius:60,warningTime:1.2,globalWarningGap:2.8},
- boss:{hp:1800,speed:95,radius:32,damage:20,attackInterval:0.85},
+ boss:{hp:5400,speed:126,radius:32,damage:26,attackInterval:0.75},
  progression:{baseXP:5,xpStep:3,meleeXP:1,rangedXP:2,eliteXP:6,pickupRadius:120,magnetSpeed:600,maxOrbs:300},
  upgrades:{damage:.25,frequency:.20,arcStep:.05,hp:.20,speed:.08,cooldown:.10,pickup:.30,critChance:.10,critMultiplier:.30,killHeal:1,frequencyCap:2,speedCap:.4,cooldownReductionCap:.42,pickupCap:2,critChanceCap:.6,critMultiplierCap:3.5,killHealCap:3,healPerSecondCap:8,coreWeight:3,utilityWeight:1},
  skillRules:{projectileParry:1,skillWeight:3},
@@ -465,7 +485,7 @@ const DEFAULT_CONFIG = {
  feedback:{particles:1,sound:1,maxParticles:90,critNumbers:1}
 };
 const clone=o=>JSON.parse(JSON.stringify(o));let CONFIG=clone(DEFAULT_CONFIG);
-const LABELS={map:['地图','半径','障碍物间距','空地概率','石墙概率','木箱生命','中心安全区'],game:['全局','生存时长(秒)','初始怪物数','怪物数量上限','受击无敌(秒)','刷怪最小距离','刷怪最大距离'],warrior:['战士','最大生命','移动速度','碰撞半径','攻击伤害','攻击距离','初始扇形比例(0.30=30%)','扇形比例上限(0.50=50%)','攻击间隔(秒)','初始暴击率','初始暴击倍率'],mage:['魔法师','最大生命','移动速度','碰撞半径','普通火球伤害','攻击范围','攻击间隔(秒)','技能火球数','技能单发伤害','技能索敌范围','技能冷却(秒)','火球速度','火球半径','火球寿命(秒)','追踪转向速度','重新索敌范围'],melee:['近战怪','生命','速度','半径','伤害','攻击间隔'],archer:['弓箭手','生命','速度','半径','伤害','攻击间隔','攻击范围','理想距离','箭速','箭矢寿命','箭矢半径'],caster:['敌方法师','生命','速度','半径','伤害','攻击间隔','攻击范围','理想距离','范围攻击半径','预警时长(秒)','全局预警间隔(秒)'],boss:['首领','生命','速度','半径','伤害','攻击间隔']};
+const LABELS={map:['地图','半径','障碍物间距','空地概率','石墙概率','木箱生命','中心安全区'],game:['全局','前五波总时长(秒)','初始怪物数','怪物数量上限','受击无敌(秒)','刷怪最小距离','刷怪最大距离'],warrior:['战士','最大生命','移动速度','碰撞半径','攻击伤害','攻击距离','初始扇形比例(0.30=30%)','扇形比例上限(0.50=50%)','攻击间隔(秒)','初始暴击率','初始暴击倍率'],mage:['魔法师','最大生命','移动速度','碰撞半径','普通火球伤害','攻击范围','攻击间隔(秒)','技能火球数','技能单发伤害','技能索敌范围','技能冷却(秒)','火球速度','火球半径','火球寿命(秒)','追踪转向速度','重新索敌范围'],melee:['近战怪','生命','速度','半径','伤害','攻击间隔'],archer:['弓箭手','生命','速度','半径','伤害','攻击间隔','攻击范围','理想距离','箭速','箭矢寿命','箭矢半径'],caster:['敌方法师','生命','速度','半径','伤害','攻击间隔','攻击范围','理想距离','范围攻击半径','预警时长(秒)','全局预警间隔(秒)'],boss:['熔岩石王','生命','速度','半径','伤害','攻击间隔']};
 Object.assign(LABELS,{
  progression:['局内经验','首级经验','每级递增','近战经验','远程经验','精英经验','吸收半径','吸收速度','经验球上限'],
  upgrades:['基础属性强化','伤害增幅','攻速增幅','扇形比例增量(0.05=5%)','生命增幅','移速增幅','冷却缩短','拾取增幅','暴击率增量','暴击倍率增量','击杀回血','攻速上限加成','移速上限加成','冷却缩短上限','拾取上限加成','暴击率上限','暴击倍率上限','击杀回血上限','每秒回血上限','核心卡权重','辅助卡权重'],
@@ -473,11 +493,11 @@ Object.assign(LABELS,{
  shockwave:['被动 · 破军',...['击杀触发概率','冲击波半径','伤害倍率'].flatMap(n=>[1,2,3,4].map(i=>n+' Lv.'+i))],
  backSlash:['被动 · 回旋斩',...['触发次数','伤害倍率'].flatMap(n=>[1,2,3,4].map(i=>n+' Lv.'+i))],
  criticalFollow:['被动 · 暴击追击',...['伤害倍率','距离倍率'].flatMap(n=>[1,2,3,4].map(i=>n+' Lv.'+i))],
- waves:['怪潮','阶段1刷新/秒','阶段2刷新/秒','阶段3刷新/秒','阶段4刷新/秒','阶段5刷新/秒','阶段1上限','阶段2上限','阶段3上限','阶段4上限','阶段5上限','阶段1血量倍率','阶段2血量倍率','阶段3血量倍率','阶段4血量倍率','阶段5血量倍率','阶段1伤害倍率','阶段2伤害倍率','阶段3伤害倍率','阶段4伤害倍率','阶段5伤害倍率','后期移速增幅','弓箭手比例','术士比例','首领阶段刷怪/秒','敌方弹道上限'],
+ waves:['怪潮','阶段1刷新/秒','阶段2刷新/秒','阶段3刷新/秒','阶段4刷新/秒','阶段5刷新/秒','阶段1上限','阶段2上限','阶段3上限','阶段4上限','阶段5上限','阶段1血量倍率','阶段2血量倍率','阶段3血量倍率','阶段4血量倍率','阶段5血量倍率','阶段1伤害倍率','阶段2伤害倍率','阶段3伤害倍率','阶段4伤害倍率','阶段5伤害倍率','后期移速增幅','弓箭手比例','术士比例','决战增援/秒（每10秒成群）','敌方弹道上限'],
  elite:['精英怪','出现进度','刷新概率','生命倍率','伤害倍率','体型倍率'],
  storm:['主动 · 剑刃风暴',...['持续秒数','冷却秒数','范围倍率','伤害倍率'].flatMap(n=>[1,2,3,4].map(i=>n+' Lv.'+i)),'伤害间隔秒数','最低冷却'],endless:['无限模式','初始刷新/秒','每分钟刷新增量','最大刷新/秒','每分钟血量倍率增量','每分钟伤害倍率增量','每分钟速度倍率增量','最高速度倍率'],feedback:['战斗反馈','粒子(0/1)','音效(0/1)','粒子上限','暴击数字(0/1)']
 });
-const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d'),VW=960,VH=540;let W=CONFIG.map.radius*2,H=W,R=W/2,viewW=VW,viewH=VH,scale=1,mode='menu',p,obs=[],en=[],shots=[],zones=[],fx=[],elapsed=0,spawnT=0,kills=0,bossMade=false,warningCD=0,cam={x:0,y:0},keys=new Set(),joy={x:0,y:0,id:null},last=performance.now();const clamp=(a,b,c)=>Math.max(b,Math.min(c,a)), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y), rand=(a,b)=>a+Math.random()*(b-a), unit=(x,y)=>{let l=Math.hypot(x,y)||1;return [x/l,y/l]};
+const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d'),VW=960,VH=540;let W=CONFIG.map.radius*2,H=W,R=W/2,viewW=VW,viewH=VH,scale=1,mode='menu',p,obs=[],en=[],shots=[],zones=[],fx=[],elapsed=0,kills=0,bossMade=false,warningCD=0,cam={x:0,y:0},keys=new Set(),joy={x:0,y:0,id:null},last=performance.now();const clamp=(a,b,c)=>Math.max(b,Math.min(c,a)), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y), rand=(a,b)=>a+Math.random()*(b-a), unit=(x,y)=>{let l=Math.hypot(x,y)||1;return [x/l,y/l]};
 let run=null,orbs=[],options=[],enemyGrid=new Map(),audio=null,soundTimes={},lastCritVisual=-10;
 // Single visual standard: no strobe, restrained outlines, smooth fade; never changes combat hitboxes.
 // On long screens keep the hero clear of the HUD, even at the island rim.
@@ -634,7 +654,7 @@ function audioOptions(){
 }
 function toggleAudio(k){
  if(!Object.prototype.hasOwnProperty.call(mixer,k))return;
- if(!CONFIG.feedback.sound){CONFIG.feedback.sound=1;mixer.music=mixer.effects=false;try{localStorage.setItem('sky-expedition-v09',JSON.stringify(CONFIG))}catch{}}
+ if(!CONFIG.feedback.sound){CONFIG.feedback.sound=1;mixer.music=mixer.effects=false;try{localStorage.setItem('sky-expedition-v33',JSON.stringify(CONFIG))}catch{}}
  mixer[k]=!mixer[k];
  try{for(const id of Object.keys(mixer))localStorage.setItem('sky-'+id,mixer[id]?'1':'0')}catch{}
  if(!mixer.effects)stopEffects();
@@ -651,7 +671,142 @@ function skillText(k,l){let v=skillValues(k,l);if(!v)return '未学习';if(k==='
 function skillSummary(){return Object.entries(SKILL_DEFS).map(([k,d])=>d.name+' '+(run.skills[k]?'Lv.'+run.skills[k]:'未学习')).join(' · ');}
 function runStats(){let b=CONFIG.warrior,u=run.b,st=CONFIG.storm,v=skillValues('storm'),c={...b};c.damage*=1+u.damage;c.attackInterval/=1+u.frequency;c.speed*=1+u.speed;c.critChance=Math.min(CONFIG.upgrades.critChanceCap,b.critChance+u.critChance);c.critMultiplier=Math.min(CONFIG.upgrades.critMultiplierCap,b.critMultiplier+u.critMultiplier);c.arcFraction=Math.min(b.arcCap,b.arcFraction+u.arc);c.arcDegrees=c.arcFraction*360;c.stormDuration=v.duration;c.skillCooldown=Math.max(st.minCooldown,v.cooldown*u.cooldown);c.stormRange=c.range*v.range;c.stormDamage=c.damage*v.damage;return c;}
 function proc(k){run.procs[k]=(run.procs[k]||0)+1;}
-function waveStats(){let w=CONFIG.waves,t=clamp(elapsed/CONFIG.game.duration*5,0,4),i=Math.floor(t)+1,j=Math.min(5,i+1),a=t-Math.floor(t);let get=k=>w[k+i]*(1-a)+w[k+j]*a;if(run?.endless){let n=CONFIG.endless,t=Math.max(0,elapsed-run.endlessStart)/60;return {rate:Math.min(n.rateMax,n.rateStart+n.ratePerMinute*t),cap:CONFIG.game.maxEnemies,hp:w.hp5+n.hpPerMinute*t,damage:w.damage5+n.damagePerMinute*t,speed:Math.min(n.speedMax,1+w.speedIncrease+n.speedPerMinute*t)};}return {rate:bossMade?w.bossRate:get('rate'),cap:Math.min(CONFIG.game.maxEnemies,Math.floor(get('cap'))),hp:get('hp'),damage:get('damage'),speed:1+w.speedIncrease*Math.min(1,elapsed/CONFIG.game.duration)};}
+const FINAL_WAVE=6,companies=['melee','archer','caster'];
+const captains={
+ melee:{name:'裂地斧王',color:'#ffb175',hp:4.6},
+ archer:{name:'追风弓王',color:'#9effbf',hp:4.2},
+ caster:{name:'烬火大法师',color:'#e7b2ff',hp:3.6}
+};
+const waveLength=()=>CONFIG.game.duration/(FINAL_WAVE-1);
+const isFinal=()=>!run.endless&&run.wave?.number===FINAL_WAVE;
+function waveStats(){
+ const w=CONFIG.waves,n=run?.wave?.number||1,i=Math.min(5,n);
+ if(run?.endless){
+  const c=CONFIG.endless,t=(n-FINAL_WAVE)*waveLength()/60;
+  return {rate:Math.min(c.rateMax,c.rateStart+c.ratePerMinute*t),cap:CONFIG.game.maxEnemies,hp:w.hp5*1.2+c.hpPerMinute*t,damage:w.damage5*1.1+c.damagePerMinute*t,speed:Math.min(c.speedMax,1+w.speedIncrease+c.speedPerMinute*t)}
+ }
+ return {rate:w['rate'+i],cap:Math.min(CONFIG.game.maxEnemies,Math.max(7,Math.floor(w['cap'+i]))),
+  hp:w['hp'+i]*(n===FINAL_WAVE?1.2:1),damage:w['damage'+i]*(n===FINAL_WAVE?1.1:1),
+  speed:1+w.speedIncrease*(n-1)/5}
+}
+function waveNotice(title,detail){
+ run.noticeUntil=elapsed+2.25;
+ label('waveTitle',title);label('waveDetail',detail)
+}
+function beginWave(number){
+ // Surviving foot soldiers withdraw. Never silently despawn a living captain.
+ en=[];shots=[];zones=[];warningCD=0;bossMade=false;
+ run.wave={number,start:elapsed,pack:0,leaders:0,arrived:false,retry:0,reinforce:0};
+ if(isFinal())waveNotice('决战 · 熔岩石王','每击败一名首领，石王减伤降低 15%');
+ else waveNotice(run.endless?'无限远征 · 第 '+(number-FINAL_WAVE)+' 波':'第 '+number+' 波','刀斧手 · 弓箭手 · 法师');
+ advanceWave()
+}
+// Critical groups spawn together or retry as a unit, even if the arena is crowded.
+function formation(types,leaderCount=0){
+ const start=en.length;
+ for(let i=0;i<types.length;i++){
+  if(!spawn(types[i],i<leaderCount, true)){en.length=start;return false}
+ }
+ return true
+}
+function addTroops(amount,cap){
+ const total=Math.min(Math.floor(amount),cap-en.length);
+ for(let j=0;j<total;j++)if(!spawn())break
+}
+function advanceWave(){
+ const w=run.wave,age=elapsed-w.start,span=waveLength();
+ if(elapsed<w.retry)return;
+ const stats=waveStats();
+ if(isFinal()){
+  if(!w.arrived){
+   if(!formation([...companies,'boss',...companies],3)){w.retry=elapsed+.25;return}
+   bossMade=w.arrived=true;w.reinforce=elapsed+10;
+   addTroops(Math.max(12,Math.ceil(stats.rate*4)),stats.cap);
+   sound('boss')
+  }else if(!run.kingSlain&&elapsed>=w.reinforce){
+   const amount=Math.round(CONFIG.waves.bossRate*10);
+   if(amount>0&&en.length+3<=stats.cap&&formation(companies))addTroops(amount-3,stats.cap);
+   w.reinforce=elapsed+10
+  }
+  return
+ }
+ if(w.pack===6&&age+1e-7>=span&&w.leaders===3){
+  beginWave(w.number+1);return
+ }
+ // Six bursts at 0, 9, 18, 27, 36 and 45 seconds with the default duration.
+ if(w.pack>=6||age+1e-7<span*w.pack*.15)return;
+ const leaders=w.pack===4,opening=w.pack===0;
+ if((opening||leaders)&&!formation(companies,leaders?3:0)){w.retry=elapsed+.25;return}
+ if(leaders){w.arrived=true;sound('boss');waveNotice('三将来袭','斧王 · 弓王 · 大法师')}
+ const size=opening&&w.number===1?CONFIG.game.initialEnemies:Math.round(stats.rate*span*.15);
+ const cap=stats.cap-(w.arrived?0:3);
+ addTroops(size-(opening?3:0),cap);
+ w.pack++
+}
+function onLeaderDeath(e){
+ if(e.captain){run.wave.leaders++;run.captainKills++}
+ if(e.type==='boss')run.kingSlain=true;
+ // Cancel only an unfinished axe swing. Released arrows and meteors still land.
+ zones=zones.filter(z=>!z.slam||z.caster!==e);
+ if(isFinal()&&run.kingSlain&&run.wave.leaders<3)
+  waveNotice('石王已倒下','再击败 '+(3-run.wave.leaders)+' 名首领')
+}
+function warning(e,x,y,r,t,damage,slam=false){
+ const [ax,ay]=project(x,y,r);
+ zones.push({x:ax,y:ay,caster:e,side:e.x<ax?-1:1,r,t,max:t,damage,slam,
+  source:e.captain?captains[e.type].name:'熔岩石王'})
+}
+function archerVolley(e,c){
+ const room=Math.floor(CONFIG.waves.maxEnemyShots)-shots.length;
+ if(room<1)return false;
+ const count=Math.min(room,e.wave>=4?5:3);
+ sound('arrow');
+ for(let j=0;j<count;j++){
+  const a=e.dir+(j-(count-1)/2)*.22,x=Math.cos(a),y=Math.sin(a);
+  shots.push({x:e.x+x*e.r,y:e.y+y*e.r,vx:x*c.projectileSpeed,vy:y*c.projectileSpeed,
+   r:c.projectileRadius+1,life:c.projectileLife,enemy:true,damage:e.damage,source:captains.archer.name})
+ }
+ return true
+}
+function leadCompany(e,dt){
+ const c=CONFIG[e.type],d=dist(e,p),sight=clear(e,p),melee=e.type==='melee';
+ e.cd-=dt;
+ if(e.windup>elapsed)return;
+ if(!sight||d>(melee?e.r+p.r+12:c.idealRange)){
+  pursue(e,dt);
+  if(!sight)return
+ }
+ if(e.cd>0)return;
+ if(melee){
+  if(d>e.r+p.r+15)return;
+  warning(e,e.x,e.y,82+2*e.wave,.72,e.damage,true);
+  e.windup=elapsed+.72;e.cd=2.05
+ }else if(d<=c.range&&e.type==='archer'){
+  if(archerVolley(e,c))e.cd=2.35
+ }else if(d<=c.range&&e.type==='caster'){
+  sound('cast');
+  const side=e.dir+Math.PI/2;
+  for(const offset of [0,110]){
+   warning(e,p.x+Math.cos(side)*offset,p.y+Math.sin(side)*offset,c.areaRadius,Math.max(1,c.warningTime)+offset*.002,e.damage)
+  }
+  e.cd=4.4;warningCD=Math.max(warningCD,1.6)
+ }
+}
+function kingArmor(){return isFinal()?(3-run.wave.leaders)*15:0}
+function stoneAttack(e,dt){
+ if(!e.raging&&e.hp<=e.max*.5){
+  e.raging=true;e.speed*=1.32;e.special=Math.min(e.special,.65);
+  sound('boss');waveNotice('石王狂暴','躲开连续落石')
+ }
+ e.special-=dt;
+ if(e.special>0)return;
+ const a=Math.atan2(p.y-e.y,p.x-e.x)+Math.PI/2;
+ sound('cast');e.special=e.raging?3.9:5.8;
+ warning(e,e.x,e.y,e.r+93,.96,e.damage*1.25,true);
+ for(const i of e.raging?[0,-1,1]:[0]){
+  warning(e,p.x+Math.cos(a)*i*125,p.y+Math.sin(a)*i*125,72,1.2+Math.abs(i)*.23,e.damage)
+ }
+}
 // Numeric cell keys and reusable storage keep crowd separation allocation-free.
 const gridPool=[],neighbours=[];
 function buildGrid(){
@@ -673,7 +828,7 @@ function nearby(x,y,r){
  }
  return neighbours
 }
-function dropXP(e){let c=CONFIG.progression,v=e.elite?c.eliteXP:e.type==='melee'?c.meleeXP:e.type==='boss'?c.eliteXP*5:c.rangedXP;if(v<=0)return;let close=orbs.find(o=>dist(o,e)<20);if(!close&&orbs.length>=c.maxOrbs)close=orbs.reduce((best,o)=>!best||dist(o,e)<dist(best,e)?o:best,null);if(close)close.value+=v;else orbs.push({x:e.x,y:e.y,value:v});}
+function dropXP(e){let c=CONFIG.progression,v=e.captain?c.eliteXP*2:e.elite?c.eliteXP:e.type==='melee'?c.meleeXP:e.type==='boss'?c.eliteXP*5:c.rangedXP;if(v<=0)return;let close=orbs.find(o=>dist(o,e)<20);if(!close&&orbs.length>=c.maxOrbs)close=orbs.reduce((best,o)=>!best||dist(o,e)<dist(best,e)?o:best,null);if(close)close.value+=v;else orbs.push({x:e.x,y:e.y,value:v});}
 function collectXP(dt){let c=CONFIG.progression,r=c.pickupRadius*(1+run.b.pickup);for(let o of orbs){let d=dist(o,p);if(d<r||o.magnet){o.magnet=true;let k=Math.min(d,c.magnetSpeed*dt);if(d>0){o.x+=(p.x-o.x)*k/d;o.y+=(p.y-o.y)*k/d;}if(dist(o,p)<p.r+9){run.xp+=o.value;sound('gem');o.value=0;}}}orbs=orbs.filter(o=>o.value>0);if(mode==='play'&&run.xp>=xpNeed())levelUp();}
 function availableUpgrades(){let u=CONFIG.upgrades,b=run.b,c=runStats(),w=CONFIG.warrior,st=CONFIG.storm,sv=skillValues('storm');let core=u.coreWeight,aux=u.utilityWeight,cap=k=>Math.min(u[k+'Cap'],b[k]+u[k]),card=(k,n,d,ok,weight=core)=>({k,n,d,ok,weight,kind:'attribute'});let pool=[
 card('damage','攻击力',arrow(c.damage,c.damage+w.damage*u.damage),u.damage>0),
@@ -870,18 +1025,42 @@ function resize(){if(mode==='upgrade'||mode==='cardPreview')deckDirty=true;let d
 if(window.ResizeObserver)new ResizeObserver(()=>{if(canvas.clientWidth&&canvas.clientHeight)resize()}).observe(canvas);
 function blocks(x,y,r,o){return o.hp>0&&x>o.x-r&&y>o.y-r&&x<o.x+o.w+r&&y<o.y+o.h+r&&Math.abs(x-clamp(x,o.x,o.x+o.w))**2+Math.abs(y-clamp(y,o.y,o.y+o.h))**2<r*r}function free(x,y,r){return inside(x,y,r)&&!obs.some(o=>blocks(x,y,r,o));}function clear(a,b){let n=Math.ceil(dist(a,b)/12);for(let i=1;i<n;i++){let t=i/n;if(obs.some(o=>blocks(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,3,o)))return false;}return true;}
 function map(){let c=CONFIG.map;R=c.radius;W=H=R*2;obs=[];for(let y=100;y<H-100;y+=c.obstacleSpacing)for(let x=100;x<W-100;x+=c.obstacleSpacing){if(Math.hypot(x-R,y-R)<c.safeCenter+80||Math.random()<c.obstacleSkipChance)continue;let stone=Math.random()<c.stoneChance,w=stone?rand(70,132):44,h=stone?rand(34,82):44,ox=x+rand(-30,30),oy=y+rand(-25,25);if(![[ox,oy],[ox+w,oy],[ox,oy+h],[ox+w,oy+h]].every(([a,b])=>inside(a,b,35)))continue;obs.push({x:ox,y:oy,w,h,stone,hp:stone?Infinity:c.crateHP});}}
-function start(role){if(role!=='warrior')return;if(!stage){graphicsError();return}$('cover').classList.add('hide');initAudio();map();let c=CONFIG[role];p={x:R,y:R,r:c.radius,role,hp:c.hp,max:c.hp,speed:c.speed,atk:0,cd:0,shield:0,storm:null,inv:0,dir:0};run={dealt:0,taken:0,bestCombo:0,lastThreat:"敌人",level:1,maxLevel:1,xp:0,parries:0,swings:0,combo:0,comboT:0,skills:{shock:0,back:0,follow:0,storm:1},picks:[],procs:{},skillUses:0,skillLock:0,healBudget:CONFIG.upgrades.healPerSecondCap,critHits:0,endless:false,cleared:false,endlessStart:0,b:{damage:0,frequency:0,arc:0,hp:0,speed:0,cooldown:1,pickup:0,critChance:0,critMultiplier:0,killHeal:0}};orbs=[];options=[];en=[];shots=[];zones=[];fx=[];lastCritVisual=-10;resetCamera();elapsed=0;spawnT=0;kills=0;bossMade=false;warningCD=0;mode='play';stopEffects();syncMusic();resetControls();$('overlay').classList.add('hide');focusBattle();for(let id of ['hud','skill','castDock'])$(id).classList.remove('hide');for(let i=0;i<Math.min(CONFIG.game.initialEnemies,CONFIG.game.maxEnemies);i++)spawn();hud();}
-function spawn(type){let w=CONFIG.waves,ec=CONFIG.elite,g=CONFIG.game,ws=waveStats(),roll=Math.random();type=type||(roll<w.casterShare?'caster':roll<w.casterShare+w.archerShare?'archer':'melee');let c=CONFIG[type],elite=type!=='boss'&&elapsed/g.duration>=ec.startFraction&&Math.random()<ec.chance,radius=c.radius*(elite?ec.sizeMultiplier:1),x,y,ok=false;for(let i=0;i<120;i++){let a=rand(0,Math.PI*2),r=rand(g.spawnMinDistance,g.spawnMaxDistance);x=p.x+Math.cos(a)*r;y=p.y+Math.sin(a)*r;
- // Keep the original spawn exclusion area when zooming out.
- if(i<85&&Math.abs(x-p.x)<baseViewW/2+radius&&Math.abs(y-p.y)<baseViewH/2+radius)continue;
- if(free(x,y,radius)&&dist(p,{x,y})>g.spawnMinDistance*.8&&!en.some(e=>dist(e,{x,y})<e.r+radius)){ok=true;break;}}if(!ok)return false;let hp=c.hp*(type==='boss'?1:ws.hp)*(elite?ec.hpMultiplier:1);en.push({x,y,type,elite,hp,max:hp,speed:c.speed*(type==='boss'?1:ws.speed),damage:c.damage*(type==='boss'?1:ws.damage)*(elite?ec.damageMultiplier:1),r:radius,cd:type==='caster'?rand(1.3,2.6):rand(.1,1),dir:0,flash:0});return true;}
+function start(role){if(role!=='warrior')return;if(!stage){graphicsError();return}$('cover').classList.add('hide');initAudio();map();let c=CONFIG[role];p={x:R,y:R,r:c.radius,role,hp:c.hp,max:c.hp,speed:c.speed,atk:0,cd:0,shield:0,storm:null,inv:0,dir:0};run={captainKills:0,kingSlain:false,dealt:0,taken:0,bestCombo:0,lastThreat:"敌人",level:1,maxLevel:1,xp:0,parries:0,swings:0,combo:0,comboT:0,skills:{shock:0,back:0,follow:0,storm:1},picks:[],procs:{},skillUses:0,skillLock:0,healBudget:CONFIG.upgrades.healPerSecondCap,critHits:0,endless:false,cleared:false,endlessStart:0,b:{damage:0,frequency:0,arc:0,hp:0,speed:0,cooldown:1,pickup:0,critChance:0,critMultiplier:0,killHeal:0}};orbs=[];options=[];en=[];shots=[];zones=[];fx=[];lastCritVisual=-10;resetCamera();elapsed=0;kills=0;bossMade=false;warningCD=0;mode='play';stopEffects();syncMusic();resetControls();$('overlay').classList.add('hide');focusBattle();for(let id of ['hud','skill','castDock'])$(id).classList.remove('hide');if(finalPractice){
+ run.practice=true;run.level=run.maxLevel=22;
+ Object.assign(run.b,{damage:1.25,frequency:.8,arc:.1,critChance:.2,hp:.2,killHeal:1});
+ Object.assign(run.skills,{shock:1,back:1,follow:1,storm:4});
+ p.hp=p.max=c.hp*1.2
+}
+beginWave(finalPractice?FINAL_WAVE:1);hud();}
+function spawn(type,captain=false,required=false){
+ const w=CONFIG.waves,ec=CONFIG.elite,g=CONFIG.game,ws=waveStats(),roll=Math.random();
+ type=type||(roll<w.casterShare?'caster':roll<w.casterShare+w.archerShare?'archer':'melee');
+ const c=CONFIG[type],king=type==='boss',wave=run.wave.number;
+ const elite=!king&&!required&&(wave-1)/5>=ec.startFraction&&Math.random()<ec.chance;
+ const r=c.radius*(captain?1.55:elite?ec.sizeMultiplier:1);
+ let x,y,ok=false;
+ for(let i=0;i<(required?300:120);i++){
+  const a=rand(0,Math.PI*2),fallback=i>=120;
+  const d=fallback?rand(Math.min(R*.55,g.spawnMinDistance),R*1.55):rand(g.spawnMinDistance,g.spawnMaxDistance);
+  x=p.x+Math.cos(a)*d;y=p.y+Math.sin(a)*d;
+  if(i<85&&Math.abs(x-p.x)<baseViewW/2+r&&Math.abs(y-p.y)<baseViewH/2+r)continue;
+  if(!free(x,y,r)||d<Math.min(g.spawnMinDistance*.8,R*.55)||en.some(e=>(e.x-x)**2+(e.y-y)**2<(e.r+r)**2))continue;
+  ok=true;break
+ }
+ if(!ok)return false;
+ const hp=c.hp*(king?1:ws.hp)*(captain?captains[type].hp*(1+.16*Math.min(wave-1,5)):elite?ec.hpMultiplier:1);
+ const speed=c.speed*(king?1:ws.speed)*(captain?1.14:1);
+ const damage=c.damage*(king?1:ws.damage)*(captain?1.28:elite?ec.damageMultiplier:1);
+ en.push({x,y,type,elite,captain,wave,hp,max:hp,speed,damage,r,cd:type==='caster'?rand(1.3,2.6):rand(.1,1),dir:0,flash:0,special:3.5});
+ return true
+}
 function move(a,dx,dy){let [nx,ny]=project(a.x+dx,a.y+dy,a.r);if(free(nx,ny,a.r)){a.x=nx;a.y=ny;return;}[nx,ny]=project(a.x+dx,a.y,a.r);if(free(nx,ny,a.r)){a.x=nx;a.y=ny;}[nx,ny]=project(a.x,a.y+dy,a.r);if(free(nx,ny,a.r)){a.x=nx;a.y=ny;}}
 function hurt(n,source='敌人'){
  if(mode!=='play'||p.shield>0||p.inv>0)return;
  run.lastThreat=source;run.taken+=Math.min(p.hp,n);sound('hurt');
  p.hp=Math.max(0,p.hp-n);p.inv=CONFIG.game.invincibleAfterHit;burst(p.x,p.y,'#d92d45',8);if(!p.hp)finish(false);}
 function burst(x,y,c,n=6){if(!CONFIG.feedback.particles)return;let count=Math.min(3,Math.max(1,Math.round(n*.33)));for(let i=0;i<count&&fx.filter(f=>f.particle).length<Math.min(90,CONFIG.feedback.maxParticles);i++){let a=rand(0,6.28),v=rand(15,48);fx.push({particle:true,x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.32,c});}}
-function hit(e,d,canCrit=false,canShock=true){if(mode==='end'||e.hp<=0||e.stone)return false;let crit=canCrit&&!e.w&&Math.random()<runStats().critChance;if(crit){d*=runStats().critMultiplier;run.critHits++;if(CONFIG.feedback.critNumbers&&elapsed-lastCritVisual>=.18&&fx.filter(f=>f.crit).length<4){lastCritVisual=elapsed;fx.push({crit:true,x:e.x,y:e.y-e.r-12,vy:-20,vx:0,t:.55,n:Math.round(d)});}}if(!e.w)run.dealt+=Math.min(e.hp,d);e.hp-=d;sound(crit?'crit':'hit');if(e.hp<=0&&!e.w){kills++;run.combo++;run.bestCombo=Math.max(run.bestCombo,run.combo);run.comboT=1.3;dropXP(e);let heal=Math.min(run.b.killHeal,run.healBudget,p.max-p.hp);p.hp+=heal;run.healBudget-=heal;sound('kill');burst(e.x,e.y,'#d66b65',7);if(canShock)killShock(e);}return crit;}
+function hit(e,d,canCrit=false,canShock=true){if(mode==='end'||e.hp<=0||e.stone)return false;let crit=canCrit&&!e.w&&Math.random()<runStats().critChance;if(crit){d*=runStats().critMultiplier;run.critHits++;if(CONFIG.feedback.critNumbers&&elapsed-lastCritVisual>=.18&&fx.filter(f=>f.crit).length<4){lastCritVisual=elapsed;fx.push({crit:true,x:e.x,y:e.y-e.r-12,vy:-20,vx:0,t:.55,n:Math.round(d)});}}if(e.type==='boss')d*=1-kingArmor()/100;if(!e.w)run.dealt+=Math.min(e.hp,d);e.hp-=d;sound(crit?'crit':'hit');if(e.hp<=0&&!e.w){if(e.captain||e.type==='boss')onLeaderDeath(e);kills++;run.combo++;run.bestCombo=Math.max(run.bestCombo,run.combo);run.comboT=1.3;dropXP(e);let heal=Math.min(run.b.killHeal,run.healBudget,p.max-p.hp);p.hp+=heal;run.healBudget-=heal;sound('kill');burst(e.x,e.y,'#d66b65',7);if(canShock)killShock(e);}return crit;}
 function killShock(source){let v=skillValues('shock');if(!v||Math.random()>=v.chance)return;proc('shock');if(fx.filter(f=>f.shock).length<8)fx.push({shock:true,x:source.x,y:source.y,r:v.radius,t:.28});let damage=runStats().damage*v.damage;for(let e of en){if(e!==source&&e.hp>0&&dist(source,e)<=v.radius+e.r&&clear(source,e))hit(e,damage,false,false);}}
 function targets(range){return en.filter(e=>e.hp>0&&dist(p,e)<=range+e.r&&clear(p,e)).sort((a,b)=>dist(p,a)-dist(p,b));}
 function fire(target,homing,angle,damage=runStats().damage){let c=CONFIG.mage,t=target&&center(target),a=angle??(t?Math.atan2(t.y-p.y,t.x-p.x):p.dir);shots.push({x:p.x+Math.cos(a)*22,y:p.y+Math.sin(a)*22,vx:Math.cos(a)*c.projectileSpeed,vy:Math.sin(a)*c.projectileSpeed,r:c.projectileRadius,life:c.projectileLife,enemy:false,damage,target,homing});}
@@ -1018,14 +1197,19 @@ function bossRoute(e){
  return path.reverse();
 }
 function advanceBoss(e,dt){
+ stoneAttack(e,dt);
  const r=e.r,reach=r+p.r;
  const d=dist(e,p),contact=d<=reach+4&&clear(e,p);
  e.cd-=dt;
  if(contact&&e.cd<=0){
-  hurt(e.damage,'熔岩石王');e.cd=CONFIG.boss.attackInterval;
+  hurt(e.damage,'熔岩石王');e.cd=CONFIG.boss.attackInterval*(e.raging?.72:1);
   e.punch=elapsed;e.aim=Math.atan2(p.y-e.y,p.x-e.x);
  }
  if(contact&&d<=reach)return;
+ pursue(e,dt)
+}
+function pursue(e,dt){
+ const r=e.r,reach=r+p.r;
  let target=p;
  if(!bossLane(e,p,r)){
   const stale=!e.route||e.count!==obs.length||!e.goal||
@@ -1035,7 +1219,14 @@ function advanceBoss(e,dt){
   }
   while(e.route.length&&dist(e,e.route[0])<.5)e.route.shift();
   target=e.route[0];
-  if(!target)return;
+  if(!target){
+   // A large leader can become trapped in a closed pocket after a map roll.
+   e.blocked=(e.blocked||0)+dt;
+   if(e.blocked>4&&dist(e,p)>reach+15&&spawn(e.type,e.captain,true)){
+    const spot=en.pop();e.x=spot.x;e.y=spot.y;e.blocked=0;e.route=null
+   }
+   return
+  }
  }else e.route=null;
  const len=dist(e,target);
  if(len<.001)return;
@@ -1043,7 +1234,7 @@ function advanceBoss(e,dt){
  const nx=e.x+(target.x-e.x)*stepLen/len,ny=e.y+(target.y-e.y)*stepLen/len;
  if(!bossLane(e,{x:nx,y:ny},r)){e.route=null;return}
  e.dir=Math.atan2(ny-e.y,nx-e.x);
- e.x=nx;e.y=ny;
+ e.blocked=0;e.x=nx;e.y=ny;
  e.stride=(e.stride||0)+stepLen;
  e.walked=elapsed;
 }
@@ -1054,14 +1245,15 @@ else{
  tryAutoStorm();
  if(!p.storm)combatTick()
 }
-if(elapsed>=g.duration&&!bossMade&&!run.cleared){bossMade=spawn('boss');if(bossMade)sound('boss')}let ws=waveStats();spawnT+=ws.rate*dt;let budget=Math.floor(spawnT);spawnT-=budget;for(let i=0;i<budget&&en.length<ws.cap;i++)spawn();buildGrid();
-for(let e of en){if(e.hp<=0)continue;let c=CONFIG[e.type],d=dist(e,p),[x,y]=unit(p.x-e.x,p.y-e.y);e.dir=Math.atan2(y,x);if(e.type==='boss'){advanceBoss(e,dt);continue}let ranged=e.type==='archer'||e.type==='caster',ideal=c.idealRange||0,go=ranged?(d>ideal+45?1:d<ideal-55?-.8:0):d>e.r+p.r-2?1:0;let sx=0,sy=0;for(let other of nearby(e.x,e.y,Math.max(90,e.r+65))){if(other===e||other.hp<=0)continue;const r=e.r+other.r+3,rx=e.x-other.x,ry=e.y-other.y;if(rx*rx+ry*ry>=r*r)continue;const dd=dist(e,other);if(dd>.01){const shove=other.type==='boss'?3:1;sx+=(e.x-other.x)/dd*(1-dd/r)*shove;sy+=(e.y-other.y)/dd*(1-dd/r)*shove;}}let ox=e.x,oy=e.y;move(e,(x*go+sx*.8)*e.speed*dt,(y*go+sy*.8)*e.speed*dt);if(go&&Math.hypot(e.x-ox,e.y-oy)<e.speed*dt*.12){let side=(Math.sin(e.x*.03+e.y*.02)>0?1:-1);move(e,-y*side*e.speed*dt,x*side*e.speed*dt);}e.cd-=dt;if(e.cd<=0){if(!ranged&&d<=e.r+p.r+5){hurt(e.damage,'哥布林刀斧手');e.cd=c.attackInterval;}else if(e.type==='archer'&&d<c.range&&clear(e,p)&&shots.filter(s=>s.enemy&&s.life>0).length<CONFIG.waves.maxEnemyShots){sound('arrow');shots.push({x:e.x+x*18,y:e.y+y*18,vx:x*c.projectileSpeed,vy:y*c.projectileSpeed,r:c.projectileRadius,life:c.projectileLife,enemy:true,damage:e.damage});e.cd=c.attackInterval;}else if(e.type==='caster'&&d<c.range&&clear(e,p)&&warningCD<=0){let [ax,ay]=project(p.x,p.y,c.areaRadius);sound('cast');zones.push({x:ax,y:ay,caster:e,side:e.x<ax?-1:1,r:c.areaRadius,t:c.warningTime,max:c.warningTime,damage:e.damage});warningCD=Math.max(c.globalWarningGap,c.warningTime+.2);e.cd=c.attackInterval;}}}
+advanceWave();buildGrid();
+for(let e of en){if(e.hp<=0)continue;let c=CONFIG[e.type],d=dist(e,p),[x,y]=unit(p.x-e.x,p.y-e.y);e.dir=Math.atan2(y,x);if(e.type==='boss'){advanceBoss(e,dt);continue}if(e.captain){leadCompany(e,dt);continue}let ranged=e.type==='archer'||e.type==='caster',ideal=c.idealRange||0,go=ranged?(d>ideal+45?1:d<ideal-55?-.8:0):d>e.r+p.r-2?1:0;let sx=0,sy=0;for(let other of nearby(e.x,e.y,Math.max(90,e.r+65))){if(other===e||other.hp<=0)continue;const r=e.r+other.r+3,rx=e.x-other.x,ry=e.y-other.y;if(rx*rx+ry*ry>=r*r)continue;const dd=dist(e,other);if(dd>.01){const shove=other.type==='boss'?3:1;sx+=(e.x-other.x)/dd*(1-dd/r)*shove;sy+=(e.y-other.y)/dd*(1-dd/r)*shove;}}let ox=e.x,oy=e.y;move(e,(x*go+sx*.8)*e.speed*dt,(y*go+sy*.8)*e.speed*dt);if(go&&Math.hypot(e.x-ox,e.y-oy)<e.speed*dt*.12){let side=(Math.sin(e.x*.03+e.y*.02)>0?1:-1);move(e,-y*side*e.speed*dt,x*side*e.speed*dt);}e.cd-=dt;if(e.cd<=0){if(!ranged&&d<=e.r+p.r+5){hurt(e.damage,'哥布林刀斧手');e.cd=c.attackInterval;}else if(e.type==='archer'&&d<c.range&&clear(e,p)&&shots.filter(s=>s.enemy&&s.life>0).length<CONFIG.waves.maxEnemyShots){sound('arrow');shots.push({x:e.x+x*18,y:e.y+y*18,vx:x*c.projectileSpeed,vy:y*c.projectileSpeed,r:c.projectileRadius,life:c.projectileLife,enemy:true,damage:e.damage});e.cd=c.attackInterval;}else if(e.type==='caster'&&d<c.range&&clear(e,p)&&warningCD<=0){let [ax,ay]=project(p.x,p.y,c.areaRadius);sound('cast');zones.push({x:ax,y:ay,caster:e,side:e.x<ax?-1:1,r:c.areaRadius,t:c.warningTime,max:c.warningTime,damage:e.damage});warningCD=Math.max(c.globalWarningGap,c.warningTime+.2);e.cd=c.attackInterval;}}}
 if(shots.some(s=>!s.enemy&&s.life>0))buildGrid();
-for(let z of zones){z.t-=dt;if(z.t<=0){sound('fire');if(dist(p,z)<z.r+p.r)hurt(z.damage,'哥布林法师');fx.push({ring:true,x:z.x,y:z.y,r:z.r,t:impactDuration});}}zones=zones.filter(z=>z.t>0);
+for(let z of zones){z.t-=dt;if(z.t<=0){sound(z.slam?'crit':'fire');if(z.slam){z.caster.punch=elapsed;z.caster.aim=z.caster.dir}
+ if(dist(p,z)<z.r+p.r&&(!z.slam||clear(z,p)))hurt(z.damage,z.source||'哥布林法师');fx.push({ring:true,x:z.x,y:z.y,r:z.r,t:impactDuration});}}zones=zones.filter(z=>z.t>0);
 for(let s of shots){if(s.life<=0)continue;s.life-=dt;if(s.homing){let c=CONFIG.mage;if(!s.target||s.target.hp<=0){s.target=en.filter(e=>e.hp>0&&dist(s,e)<=c.retargetRange&&clear(s,e)).sort((a,b)=>dist(s,a)-dist(s,b))[0];}if(s.target?.hp>0){let t=center(s.target),[x,y]=unit(t.x-s.x,t.y-s.y);let desired=Math.atan2(y,x),current=Math.atan2(s.vy,s.vx),delta=Math.atan2(Math.sin(desired-current),Math.cos(desired-current)),a=current+clamp(delta,-c.homingTurnRate*dt,c.homingTurnRate*dt);s.vx=Math.cos(a)*c.projectileSpeed;s.vy=Math.sin(a)*c.projectileSpeed;}}
 // Substeps avoid tunnelling through targets or walls at high configured speeds.
-let n=Math.max(1,Math.ceil(Math.hypot(s.vx,s.vy)*dt/Math.max(2,s.r)));for(let j=0;j<n&&s.life>0;j++){s.x+=s.vx*dt/n;s.y+=s.vy*dt/n;if(!inside(s.x,s.y,s.r)){s.life=0;break;}let o=obs.find(o=>blocks(s.x,s.y,s.r,o));if(o){if(!s.enemy)hit(o,s.damage);s.life=0;break;}if(s.enemy){if(parryDuringSwing(s))break;if(dist(s,p)<p.r+s.r){hurt(s.damage,'哥布林弓箭手');s.life=0;}}else{let e=nearby(s.x,s.y,s.r+65).find(e=>e.hp>0&&dist(s,e)<e.r+s.r);if(e){hit(e,s.damage);s.life=0;}}}}
-shots=shots.filter(s=>s.life>0);en=en.filter(e=>e.hp>0);obs=obs.filter(o=>o.hp>0);for(let f of fx){f.t-=dt;if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;}}fx=fx.filter(f=>f.t>0);if(bossMade&&!run.cleared&&!en.some(e=>e.type==='boss')&&mode==='play')finish(true);if(mode==='play')collectXP(dt);hud();}
+let n=Math.max(1,Math.ceil(Math.hypot(s.vx,s.vy)*dt/Math.max(2,s.r)));for(let j=0;j<n&&s.life>0;j++){s.x+=s.vx*dt/n;s.y+=s.vy*dt/n;if(!inside(s.x,s.y,s.r)){s.life=0;break;}let o=obs.find(o=>blocks(s.x,s.y,s.r,o));if(o){if(!s.enemy)hit(o,s.damage);s.life=0;break;}if(s.enemy){if(parryDuringSwing(s))break;if(dist(s,p)<p.r+s.r){hurt(s.damage,s.source||'哥布林弓箭手');s.life=0;}}else{let e=nearby(s.x,s.y,s.r+65).find(e=>e.hp>0&&dist(s,e)<e.r+s.r);if(e){hit(e,s.damage);s.life=0;}}}}
+shots=shots.filter(s=>s.life>0);en=en.filter(e=>e.hp>0);obs=obs.filter(o=>o.hp>0);for(let f of fx){f.t-=dt;if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;}}fx=fx.filter(f=>f.t>0);if(isFinal()&&run.kingSlain&&run.wave.leaders===3&&mode==='play')finish(true);if(mode==='play')collectXP(dt);hud();}
 function label(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value}
 function hud(){
  if(!p)return;
@@ -1072,8 +1264,12 @@ function hud(){
  label('combo',run.combo>=3?run.combo+' 连杀':run.parries?'斩弹 '+run.parries:'');
  $('hp').style.width=100*p.hp/p.max+'%';
  $('hp').classList.toggle('low',p.hp/p.max<.25);
- const n=Math.max(0,Math.ceil(CONFIG.game.duration-elapsed)),time=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
- label('timer',run.endless?'∞ '+time(elapsed):bossMade?'首领战':time(n));
+ const n=Math.max(0,Math.ceil(waveLength()-(elapsed-run.wave.start))),time=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
+ const w=run.wave;
+ label('timer',isFinal()?'决战':n>0?time(n):'追击');
+ const waveText=run.endless?'∞ '+(w.number-FINAL_WAVE):w.number+' / '+FINAL_WAVE;
+ label('waveInfo',(run.practice?'试玩':'第 '+waveText+' 波')+(w.arrived?' · 已斩 '+w.leaders+'/3':''));
+ $('waveNotice').hidden=!!run.preview||elapsed>=run.noticeUntil;
  label('kills',String(kills));
  label('cooldown',p.storm?'':p.cd>0?String(Math.ceil(p.cd)):'');
  label('rank',['','Ⅰ','Ⅱ','Ⅲ','Ⅳ'][run.skills.storm]);
@@ -1084,7 +1280,11 @@ function hud(){
  if(skillBtn.lastWait!==wait){skillBtn.lastWait=wait;skillBtn.style.setProperty('--wait',wait+'%')}
  const boss=bossMade&&en.find(e=>e.type==='boss');
  $('bossbar').hidden=!boss;
- if(boss)$('bosshp').style.width=100*boss.hp/boss.max+'%';
+ if(boss){
+  label('kingTitle',(boss.raging?'狂暴石王':'熔岩石王')+(kingArmor()?' · 减伤 '+kingArmor()+'%':''));
+  $('bossbar').classList.toggle('angry',!!boss.raging);
+  $('bosshp').style.width=100*boss.hp/boss.max+'%'
+ }
 }
 function badge(k){
  const shapes={
@@ -1105,16 +1305,23 @@ function badge(k){
  };
  return '<svg viewBox="0 0 36 36" aria-hidden="true"><path fill-rule="evenodd" d="'+(shapes[k]||shapes.hp)+'"/></svg>';
 }
+const finalPractice=/[?&]preview=final(?:&|$)/.test(window.location?.search||'');
+if(finalPractice){
+ $('overlay').querySelector('.launch').textContent='挑战熔岩石王';
+ $('overlay').querySelector('.legend').textContent='决战试玩 · 预设 22 级战士 · 击败石王与三将'
+}
 const initial=$('overlay').innerHTML;
 const gameVersion=(document.title||'').split(' · ')[1]||'';
 function buildLabel(){return gameVersion+(stage?' · 3D':' · 需要 WebGL 2')}
 function updateStamp(){
  if(mode==='menu'&&$('buildStamp'))label('buildStamp',buildLabel())
 }
-function showConfig(){mode='config';$('overlay').innerHTML='<div class="panel configPanel"><h2>统一数值配置</h2><p>修改后从下一局开始生效。所有数据集中在 HTML 内的 CONFIG。默认时间单位为秒，距离为地图单位。</p><form id="configForm">'+Object.entries(CONFIG).filter(([group])=>group!=='mage').map(([group,values])=>'<fieldset><legend>'+LABELS[group][0]+'</legend><div class="configGrid">'+Object.entries(values).map(([key,value],i)=>'<label>'+LABELS[group][i+1]+'<input type="number" required step="any" data-group="'+group+'" data-key="'+key+'" value="'+value+'"></label>').join('')+'</div></fieldset>').join('')+'<p id="configError"></p><div class="actions"><button class="settingsBtn" type="submit">保存配置</button><button class="settingsBtn" type="button" data-reset="1">恢复默认</button><button class="settingsBtn" type="button" data-menu="1">返回首页</button></div></form></div>';$('overlay').classList.remove('hide');$('configForm').onsubmit=e=>{e.preventDefault();let next=clone(CONFIG);for(let i of e.target.querySelectorAll('input')){let v=Number(i.value);if(i.value===''||!Number.isFinite(v)||v<0||v>100000){$('configError').textContent='请输入 0 到 100000 之间的有效数值。';return;}next[i.dataset.group][i.dataset.key]=v;}let m=next.map,g=next.game,w=next.warrior,a=next.mage;if(!validGrowth(next)||m.radius<450||m.radius>3000||m.obstacleSpacing<160||m.obstacleSkipChance>1||m.stoneChance>1||m.safeCenter>=m.radius||g.duration<1||g.maxEnemies<1||g.maxEnemies>500||g.initialEnemies>g.maxEnemies||g.spawnMinDistance<50||g.spawnMaxDistance<g.spawnMinDistance||g.spawnMaxDistance>m.radius*2||g.spawnMinDistance>=m.radius*1.5||a.skillCount<1||a.skillCount>100||!Number.isInteger(a.skillCount)||!Number.isInteger(g.maxEnemies)||!Number.isInteger(g.initialEnemies)||Object.entries(next).some(([k,o])=>Object.entries(o).some(([key,v])=>/^(hp|crateHP|radius|attackInterval|skillCooldown|projectileSpeed|projectileLife|projectileRadius|homingTurnRate|range|areaRadius|warningTime)$/.test(key)&&v<=0))){$('configError').textContent='配置不合理：请检查地图半径、概率、刷新间隔、生命值、扇形角度、技能数量及范围。';return;}CONFIG=next;try{localStorage.setItem('sky-expedition-v09',JSON.stringify(CONFIG));}catch{}menu();};}
+function showConfig(){mode='config';$('overlay').innerHTML='<div class="panel configPanel"><h2>统一数值配置</h2><p>修改后从下一局开始生效。所有数据集中在 HTML 内的 CONFIG。默认时间单位为秒，距离为地图单位。</p><form id="configForm">'+Object.entries(CONFIG).filter(([group])=>group!=='mage').map(([group,values])=>'<fieldset><legend>'+LABELS[group][0]+'</legend><div class="configGrid">'+Object.entries(values).map(([key,value],i)=>'<label>'+LABELS[group][i+1]+'<input type="number" required step="any" data-group="'+group+'" data-key="'+key+'" value="'+value+'"></label>').join('')+'</div></fieldset>').join('')+'<p id="configError"></p><div class="actions"><button class="settingsBtn" type="submit">保存配置</button><button class="settingsBtn" type="button" data-reset="1">恢复默认</button><button class="settingsBtn" type="button" data-menu="1">返回首页</button></div></form></div>';$('overlay').classList.remove('hide');$('configForm').onsubmit=e=>{e.preventDefault();let next=clone(CONFIG);for(let i of e.target.querySelectorAll('input')){let v=Number(i.value);if(i.value===''||!Number.isFinite(v)||v<0||v>100000){$('configError').textContent='请输入 0 到 100000 之间的有效数值。';return;}next[i.dataset.group][i.dataset.key]=v;}let m=next.map,g=next.game,w=next.warrior,a=next.mage;if(!validGrowth(next)||m.radius<450||m.radius>3000||m.obstacleSpacing<160||m.obstacleSkipChance>1||m.stoneChance>1||m.safeCenter>=m.radius||g.duration<5||g.maxEnemies<7||g.maxEnemies>500||g.initialEnemies>g.maxEnemies||next.boss.hp<=0||next.boss.speed<=0||g.spawnMinDistance<50||g.spawnMaxDistance<g.spawnMinDistance||g.spawnMaxDistance>m.radius*2||g.spawnMinDistance>=m.radius*1.5||a.skillCount<1||a.skillCount>100||!Number.isInteger(a.skillCount)||!Number.isInteger(g.maxEnemies)||!Number.isInteger(g.initialEnemies)||Object.entries(next).some(([k,o])=>Object.entries(o).some(([key,v])=>/^(hp|crateHP|radius|attackInterval|skillCooldown|projectileSpeed|projectileLife|projectileRadius|homingTurnRate|range|areaRadius|warningTime)$/.test(key)&&v<=0))){$('configError').textContent='请检查数值范围。前五波总时长至少 5 秒，敌人上限至少 7 名，石王生命和速度必须大于零。';return;}CONFIG=next;try{localStorage.setItem('sky-expedition-v33',JSON.stringify(CONFIG));}catch{}menu();};}
 function validGrowth(n){if(!Object.entries(DEFAULT_CONFIG).every(([k,o])=>n[k]&&Object.keys(o).every(key=>typeof n[k][key]==='number'&&Number.isFinite(n[k][key])&&n[k][key]>=0)))return false;let p=n.progression,u=n.upgrades,w=n.waves,l=n.elite,f=n.feedback,st=n.storm,b=n.warrior,sr=n.skillRules;return p.baseXP>=1&&p.maxOrbs>=1&&p.maxOrbs<=1500&&p.magnetSpeed>0&&p.pickupRadius>0&&u.cooldown<1&&u.cooldownReductionCap<1&&u.critChanceCap<=1&&b.critChance<=u.critChanceCap&&b.critMultiplier>=1&&b.critMultiplier<=u.critMultiplierCap&&u.coreWeight>0&&u.utilityWeight>0&&sr.skillWeight>0&&b.arcFraction>0&&b.arcFraction<=b.arcCap&&b.arcCap<=.5&&u.arcStep<=.5&&n.endless.rateStart<=n.endless.rateMax&&n.endless.rateMax<=30&&n.endless.speedMax>=1+w.speedIncrease&&st.tickInterval>=.05&&st.minCooldown>=7&&w.archerShare+w.casterShare<=1&&w.maxEnemyShots<=200&&l.chance<=1&&l.startFraction<=1&&l.hpMultiplier>=1&&l.sizeMultiplier>=1&&l.sizeMultiplier<=2&&f.maxParticles<=90&&[sr.projectileParry,f.particles,f.sound,f.critNumbers].every(v=>v===0||v===1)&&[1,2,3,4,5].every(i=>w['rate'+i]<=30&&w['cap'+i]>=1&&w['cap'+i]<=500&&w['hp'+i]>0&&w['damage'+i]>0)&&[1,2,3,4].every(i=>n.shockwave['chance'+i]<=1&&n.shockwave['radius'+i]>0&&n.shockwave['radius'+i]<=500&&n.shockwave['damage'+i]>0&&Number.isInteger(n.backSlash['every'+i])&&n.backSlash['every'+i]>=1&&n.criticalFollow['range'+i]>0&&n.criticalFollow['range'+i]<=3&&st['duration'+i]>=st.tickInterval&&st['duration'+i]<=5&&st['duration'+i]<st.minCooldown&&st['cooldown'+i]>=st.minCooldown&&st['range'+i]>=1&&st['range'+i]<=4);}
-function migrateConfig(old){let n=clone(DEFAULT_CONFIG);if(!old)return n;for(let [g,o] of Object.entries(n))for(let k of Object.keys(o)){let v=old[g]?.[k];if(typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100000)o[k]=v;}if(old.evolutions?.projectileParry===0||old.evolutions?.projectileParry===1)n.skillRules.projectileParry=old.evolutions.projectileParry;n.feedback.maxParticles=Math.min(90,n.feedback.maxParticles);if(old.game?.maxEnemies===85)n.game.maxEnemies=220;if(old.mage?.damage===17)n.mage.damage=24;if(old.boss?.hp===450)n.boss.hp=1800;if(old.upgrades?.cooldownReductionCap===.35)n.upgrades.cooldownReductionCap=.42;return validGrowth(n)?n:clone(DEFAULT_CONFIG);}
-try{let saved=JSON.parse(localStorage.getItem('sky-expedition-v09')||'null');if(saved&&validGrowth(saved))CONFIG=saved;else if(!saved){let old=JSON.parse(localStorage.getItem('sky-expedition-v08')||localStorage.getItem('sky-expedition-v06')||localStorage.getItem('sky-expedition-v05')||localStorage.getItem('sky-expedition-v04')||localStorage.getItem('sky-expedition-v03')||'null');if(old)CONFIG=migrateConfig(old);}}catch{}
+function migrateConfig(old){let n=clone(DEFAULT_CONFIG);if(!old)return n;for(let [g,o] of Object.entries(n))for(let k of Object.keys(o)){let v=old[g]?.[k];if(typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100000)o[k]=v;}if(old.evolutions?.projectileParry===0||old.evolutions?.projectileParry===1)n.skillRules.projectileParry=old.evolutions.projectileParry;n.feedback.maxParticles=Math.min(90,n.feedback.maxParticles);if(old.game?.maxEnemies===85)n.game.maxEnemies=220;if(old.mage?.damage===17)n.mage.damage=24;if(old.boss?.hp===450||old.boss?.hp===1800)n.boss.hp=DEFAULT_CONFIG.boss.hp;
+ for(const [k,v] of Object.entries({speed:95,attackInterval:.85,damage:20}))if(old.boss?.[k]===v)n.boss[k]=DEFAULT_CONFIG.boss[k];
+ n.game.maxEnemies=Math.max(7,n.game.maxEnemies);n.game.duration=Math.max(5,n.game.duration);if(old.upgrades?.cooldownReductionCap===.35)n.upgrades.cooldownReductionCap=.42;return validGrowth(n)?n:clone(DEFAULT_CONFIG);}
+try{let saved=JSON.parse(localStorage.getItem('sky-expedition-v33')||'null');if(saved&&validGrowth(saved))CONFIG=saved;else if(!saved){let old=JSON.parse(localStorage.getItem('sky-expedition-v09')||localStorage.getItem('sky-expedition-v08')||localStorage.getItem('sky-expedition-v06')||localStorage.getItem('sky-expedition-v05')||localStorage.getItem('sky-expedition-v04')||localStorage.getItem('sky-expedition-v03')||'null');if(old)CONFIG=migrateConfig(old);}}catch{}
 function menu(){resetControls();stopEffects();$('cover').classList.remove('hide');mode='menu';syncMusic();p=undefined;$('overlay').innerHTML=initial;updateStamp();$('overlay').classList.remove('hide');for(let id of ['hud','skill','castDock'])$(id).classList.add('hide');}
 function insignia(win){
  const wing=win?
@@ -1142,14 +1349,14 @@ function resultPage(win){
  const stats=[['造成伤害',run.dealt],['承受伤害',run.taken],['最高连杀',run.bestCombo],['暴击次数',run.critHits],['斩落飞箭',run.parries],['剑刃风暴',run.skillUses]];
  const motes=CONFIG.feedback.particles?Array.from({length:win?45:22},(_,i)=>'<i style="--x:'+((i*37+7)%100)+'%;--d:'+((i*23)%27/10)+'s;--a:'+((i%7-3)*23)+'px;--t:'+(2.5+i%5*.45)+'s"></i>').join(''):'';
  const label=win?'胜利':'失败';
- const sub=win?'熔岩石王已击败':run.endless?'无限远征 · '+time(elapsed-run.endlessStart)+' · '+run.lastThreat+' 击倒了你':run.lastThreat+' 击倒了你';
+ const sub=win?'熔岩石王与三将已击败':run.endless?'无限远征 · '+time(elapsed-run.endlessStart)+' · '+run.lastThreat+' 击倒了你':'第 '+run.wave.number+' 波 · '+run.lastThreat+' 击倒了你';
  return '<section class="outcome '+(win?'won':'lost')+'" aria-label="远征'+label+'">'+
  '<div class="motes" aria-hidden="true">'+motes+'</div><div class="endLayout">'+
  '<header class="honor"><div class="rays"></div>'+insignia(win)+'<h1>'+label+'</h1><div class="latin">'+(win?'VICTORY':'DEFEAT')+'</div><p>'+sub+'</p></header>'+
  '<div class="report"><div class="tally"><div><small>生存时间</small><b>'+time(elapsed)+'</b></div><div><small>击败敌人</small><b>'+count(kills)+'</b></div><div><small>战士等级</small><b>Lv.'+run.level+'</b></div></div>'+
  '<dl>'+stats.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+count(v)+'</dd></div>').join('')+'</dl>'+
  '<div class="loadout">'+Object.entries(SKILL_DEFS).map(([k,def])=>'<div class="'+(run.skills[k]?'':'unlearned')+'">'+badge(k)+'<span>'+def.name+'</span><small>'+(run.skills[k]?'Lv.'+run.skills[k]:'未学习')+'</small></div>').join('')+'</div>'+
- '<div class="replay">'+(win?'<button data-endless="1" class="mainAction">继续远征 · 无限模式</button><button data-role="warrior">再来一局</button>':'<button data-role="warrior" class="mainAction">再来一局</button>')+'<button data-menu="1">返回首页</button></div></div></div></section>'
+ '<div class="replay">'+(win&&!run.practice?'<button data-endless="1" class="mainAction">继续远征 · 无限模式</button><button data-role="warrior">再来一局</button>':'<button data-role="warrior" class="mainAction">再来一局</button>')+'<button data-menu="1">返回首页</button></div></div></div></section>'
 }
 function finish(win){
  if(mode!=='play')return;
@@ -1160,8 +1367,8 @@ function finish(win){
  $('overlay').classList.remove('hide');
  for(const id of ['hud','skill','castDock'])$(id).classList.add('hide')
 }
-function continueEndless(){if(mode!=='victory'||!run.cleared||run.endless)return;initAudio();run.endless=true;run.endlessStart=elapsed;spawnT=0;mode='play';stopEffects();syncMusic();resetControls();$('overlay').classList.add('hide');focusBattle();for(let id of ['hud','skill','castDock'])$(id).classList.remove('hide');if(run.xp>=xpNeed())levelUp();hud();}
-function runPanel(){let c=runStats(),v=[['攻击力',num(c.damage)],['攻击速度',num(1/c.attackInterval)+'/秒'],['扇形范围',pct(c.arcFraction)],['攻击距离',num(c.range)],['暴击率',pct(c.critChance)],['暴击伤害',pct(c.critMultiplier)],['经验吸收',num(CONFIG.progression.pickupRadius*(1+run.b.pickup))],['最大生命',num(p.max)],['移动速度',num(c.speed)],['冷却缩减',pct(1-run.b.cooldown)],['击杀回血',num(run.b.killHeal)]];let skills=Object.entries(SKILL_DEFS).map(([k,d])=>'<div class="skillTile"><b>'+d.name+' · '+d.type+' · '+(run.skills[k]?'Lv.'+run.skills[k]+'/4':'未学习')+'</b><small>'+skillText(k,run.skills[k])+'</small></div>').join('');return '<h3>基础属性</h3><div class="statsGrid">'+v.map(a=>'<div class="statTile">'+a[0]+'<b>'+a[1]+'</b></div>').join('')+'</div><h3>技能</h3><div class="skillGrid">'+skills+'</div><p class="legend">技能释放 '+run.skillUses+' 次 · 暴击 '+run.critHits+' 次 · 斩弹 '+run.parries+' 发</p>';}
+function continueEndless(){if(run.practice||mode!=='victory'||!run.cleared||run.endless)return;initAudio();run.endless=true;run.endlessStart=elapsed;mode='play';beginWave(FINAL_WAVE+1);stopEffects();syncMusic();resetControls();$('overlay').classList.add('hide');focusBattle();for(let id of ['hud','skill','castDock'])$(id).classList.remove('hide');if(run.xp>=xpNeed())levelUp();hud();}
+function runPanel(){let c=runStats(),v=[['攻击力',num(c.damage)],['攻击速度',num(1/c.attackInterval)+'/秒'],['扇形范围',pct(c.arcFraction)],['攻击距离',num(c.range)],['暴击率',pct(c.critChance)],['暴击伤害',pct(c.critMultiplier)],['经验吸收',num(CONFIG.progression.pickupRadius*(1+run.b.pickup))],['最大生命',num(p.max)],['移动速度',num(c.speed)],['冷却缩减',pct(1-run.b.cooldown)],['击杀回血',num(run.b.killHeal)]];let skills=Object.entries(SKILL_DEFS).map(([k,d])=>'<div class="skillTile"><b>'+d.name+' · '+d.type+' · '+(run.skills[k]?'Lv.'+run.skills[k]+'/4':'未学习')+'</b><small>'+skillText(k,run.skills[k])+'</small></div>').join('');return '<p class="legend">第 '+run.wave.number+' 波 · 已击败 '+run.captainKills+' 名兵种首领</p><h3>基础属性</h3><div class="statsGrid">'+v.map(a=>'<div class="statTile">'+a[0]+'<b>'+a[1]+'</b></div>').join('')+'</div><h3>技能</h3><div class="skillGrid">'+skills+'</div><p class="legend">技能释放 '+run.skillUses+' 次 · 暴击 '+run.critHits+' 次 · 斩弹 '+run.parries+' 发</p>';}
 function viewDock(){
  $('overlay').innerHTML='<div class="viewDock">'+cameraPicker()+'<div class="bar"><button data-stats="1">本局属性</button><button data-resume="1">继续远征</button></div></div>';
 }
@@ -1244,7 +1451,7 @@ if(mode==='pause'&&b.dataset.stats){showRunPanel();return}if(mode==='pause'&&Obj
  try{localStorage.setItem('sky-camera-v15',String(next))}catch{}
  resize();viewDock();draw();
  return;
-}if(b.dataset.endless){continueEndless();return;}if(b.dataset.upgrade!==undefined){selectCard(Number(b.dataset.upgrade));return;}if(b.dataset.role)start(b.dataset.role);if(b.dataset.menu)menu();if(b.dataset.resume)pause();if(b.dataset.config)showConfig();if(b.dataset.reset){CONFIG=clone(DEFAULT_CONFIG);try{localStorage.setItem('sky-expedition-v09',JSON.stringify(CONFIG));}catch{}showConfig();}});
+}if(b.dataset.endless){continueEndless();return;}if(b.dataset.upgrade!==undefined){selectCard(Number(b.dataset.upgrade));return;}if(b.dataset.role)start(b.dataset.role);if(b.dataset.menu)menu();if(b.dataset.resume)pause();if(b.dataset.config)showConfig();if(b.dataset.reset){CONFIG=clone(DEFAULT_CONFIG);try{localStorage.setItem('sky-expedition-v33',JSON.stringify(CONFIG));}catch{}showConfig();}});
 function focusBattle(){
  if(mode==='play'&&canvas.focus){
   try{canvas.focus({preventScroll:true})}catch{canvas.focus()}
@@ -1855,6 +2062,11 @@ function danger(){
   ctx.save();ctx.translate(z.x,z.y);
   circle(0,0,z.r,null,'#ff5a32a8',1.9*Math.max(1,distances[lens]));
   ctx.restore();
+  if(z.slam){
+   const sweep=(1-q)*TAU;
+   ribbon(z.x,z.y,z.r-6,-Math.PI/2,sweep,8,'#ffc34f');
+   continue
+  }
   ctx.save();{ctx.translate(z.x,z.y);ctx.scale(1,1/pitch);ctx.translate(-z.x,-z.y)}meteor(z);ctx.restore();
  }
  for(const s of shots){
@@ -1881,7 +2093,7 @@ function minimap(){
  c.fillStyle='#a8fee129';c.strokeStyle='#ffe9bf9c';c.lineWidth=2;
  c.fillRect(cam.x*k,cam.y*k,viewW*k,viewH*k);c.strokeRect(cam.x*k,cam.y*k,viewW*k,viewH*k);
  for(const o of obs){c.fillStyle=o.stone?'#a6c3b8':'#dab274';c.fillRect(o.x*k,o.y*k,o.w*k,o.h*k)}
- for(const e of en)dot(e.x*k,e.y*k,e.type==='boss'?12:e.elite?7:4.7,e.type==='boss'?'#ffcd45':'#ff7176');
+ for(const e of en)dot(e.x*k,e.y*k,e.type==='boss'?12:e.captain?9:e.elite?7:4.7,e.type==='boss'?'#ffcd45':e.captain?captains[e.type].color:'#ff7176');
  dot(p.x*k,p.y*k,12,'#153049');dot(p.x*k,p.y*k,9,'#fff5cf');dot(p.x*k,p.y*k,6,'#12e4fc');
  c.restore();
 }
@@ -2588,7 +2800,7 @@ function makeStage(){
   else if(mage)spellweaver(a,stride,lod,z,now);
   else armsman(a,stride,lod,z,now,arch);
   tiltHead=0;
-  if(a.elite)crown(z+(mage?54:arch?48:43),.65)
+  if(a.captain||a.elite)crown(z+(mage?54:arch?48:43),a.captain?1:.65)
  }
  const lind=primitive(8,[[-1,0],[-.99,.84],[-.66,1],[.59,1],[.99,.87],[1,0]],0);
  const ivyLeaf=panel(6,5,(u,v)=>[(u-.5)*Math.sin(v*pi)*2.2,v*1.5,Math.sin(pi*v)*.68+Math.abs(u-.5)*.22-v*v*.6]);
@@ -2745,7 +2957,7 @@ function makeStage(){
   const crowded=quality>0||en.length>32;
   for(const a of en){
    if(!seen(a.x,a.y,120))continue;
-   if(crowded&&!a.elite&&a.type!=='boss'){
+   if(crowded&&!a.elite&&!a.captain&&a.type!=='boss'){
     if(dist(a,p)>185)distant.push(a);else nearbyActors.push(a)
    }
    else actor(a,false)
@@ -2805,9 +3017,9 @@ function stagePaint(){
  for(const a of [...en,p])if(seen(a.x,a.y,125)){
   halo(a.x,a.y,a.r*1.62,'#10283e80','#11264100');
   groundShadow(a.x,a.y,a.r*1.12,a.r*.75);
-  if(a===p||a.elite){
+  if(a===p||a.elite||a.captain||a.raging){
    circle(a.x,a.y,a.r*1.82,'#7df4ed22','#176e7b91',4.8);
-   circle(a.x,a.y,a.r*1.82,null,a===p?'#7effff':'#ffdc71',2.18)
+   circle(a.x,a.y,a.r*1.82,null,a===p?'#7effff':a.captain?captains[a.type].color:a.raging?'#ff6337':'#ffdc71',2.18)
   }
  }
  for(const o of orbs)if(seen(o.x,o.y,24))halo(o.x,o.y,15,'#2bffe498','#14deb100');
@@ -2821,9 +3033,16 @@ function stagePaint(){
   }
  }
  stage.render();
- for(const a of en)if(seen(a.x,a.y,110)&&(a.elite||a.hp<a.max||a.type==='boss')){
+ for(const a of en)if(seen(a.x,a.y,110)&&(a.elite||a.captain||a.hp<a.max||a.type==='boss')){
   const lift=((a.type==='boss'?3.05:a.type==='caster'?3.84:2.94)+Math.sqrt(1-pitch*pitch)*2.9)/pitch;
-  bar(a.x,a.y-a.r*(lift+(a.elite?.6:0)),a.r*2,a.hp/a.max,'#ff5168',5);
+  if(a.captain){
+   const mark=captains[a.type],y=a.y-a.r*(lift+.9);
+   const k=Math.max(.38,innerWidth/viewW);
+   ctx.save();ctx.translate(a.x,y);ctx.scale(1/k,1/(pitch*k));
+   bar(0,0,65,a.hp/a.max,mark.color,5);
+   ctx.textAlign='center';ctx.font='bold 12px system-ui';ctx.lineWidth=3;ctx.strokeStyle='#12182e';ctx.fillStyle=mark.color;
+   ctx.strokeText(mark.name,0,-5);ctx.fillText(mark.name,0,-5);ctx.restore()
+  }else bar(a.x,a.y-a.r*(lift+(a.elite?.6:0)),a.r*2,a.hp/a.max,'#ff5168',5);
  }
  if(p.storm)tempest(stormCue,true);
 }
