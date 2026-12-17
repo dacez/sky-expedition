@@ -1,0 +1,83 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>晴空远征 · 连续操作回归</title>
+<style>body{margin:0;background:#112139;color:#f4ead3;display:flex;gap:20px;font:16px system-ui}
+iframe{border:none}button{padding:10px;margin:20px 0}output{display:block;white-space:pre-line}</style>
+<iframe width="390" height="844" src="../index.html"></iframe>
+<section><button disabled>开始触控与音频测试</button><output></output></section>
+<script>
+const frame=document.querySelector('iframe'),out=document.querySelector('output'),btn=document.querySelector('button');
+const log=s=>out.textContent+=s+'\n';
+const assert=(result,label)=>{if(!result)throw Error(label);log('✓ '+label)};
+function selected(doc){
+ return new Promise((resolve,reject)=>{
+  const overlay=doc.getElementById('overlay');
+  const watch=new MutationObserver(()=>{
+   if(!overlay.classList.contains('hide'))return;
+   watch.disconnect();clearTimeout(timer);resolve()
+  });
+  const timer=setTimeout(()=>{watch.disconnect();reject(Error('选牌未生效'))},12000);
+  watch.observe(overlay,{attributes:true,attributeFilter:['class']})
+ })
+}
+async function test(){
+ btn.disabled=true;
+ const app=frame.contentWindow,doc=app.document,el=id=>doc.getElementById(id);
+ assert(el('buildStamp').textContent.includes('3D'),'3D');
+ const Context=app.AudioContext||app.webkitAudioContext,contexts=[];
+ app.AudioContext=class extends Context{
+  constructor(){super();this.meters=[];contexts.push(this)}
+  createGain(){
+   const gain=super.createGain(),meter=this.createAnalyser();
+   meter.fftSize=8192;gain.connect(meter);this.meters.push(meter);return gain
+  }
+ };
+ async function peak(meter){
+  if(!meter)return 0;
+  const samples=new Float32Array(meter.fftSize);
+  for(let j=0;j<16;j++){
+   await new Promise(resolve=>setTimeout(resolve,22));
+   meter.getFloatTimeDomainData(samples);
+   const value=samples.reduce((a,x)=>Math.max(a,Math.abs(x)),0);
+   if(value>.001)return value
+  }
+  return 0
+ }
+ const send=(target,phase,id,x=60,y=600)=>target.dispatchEvent(new app.PointerEvent('pointer'+phase,{
+  bubbles:true,cancelable:true,pointerType:'touch',pointerId:id,button:0,isPrimary:id===1,clientX:x,clientY:y}));
+ const game=el('game'),joy=el('joy'),mode=el('castMode'),knob=el('knob');
+ const isMoving=()=>joy.classList.contains('active')&&knob.style.transform!=='';
+ const tap=(target,id)=>{send(target,'down',id);send(target,'up',id)};
+ const choice=()=>doc.querySelector('.boon');
+ const trigger=()=>{for(let j=0;j<5;j++)app.hit({hp:1,type:'melee',x:1000,y:1000},1);app.collectXP(.1)};
+ el('overlay').querySelector('.launch').click();
+ send(game,'down',1);send(game,'move',1,130);
+ const initial=mode.ariaChecked;tap(mode,2);
+ assert(isMoving()&&mode.ariaChecked!==initial,'左手移动，右手切换自动');
+ tap(el('skill'),3);assert(el('skill').classList.contains('active')&&isMoving(),'移动时释放剑刃风暴');
+ tap(mode,2);
+ trigger();const first=selected(doc);tap(choice(),2);await first;
+ assert(isMoving()&&el('overlay').classList.contains('hide'),'按住方向，第二指选牌后继续移动');
+ send(game,'up',1);assert(!isMoving(),'松手即停');
+ app.start('warrior');trigger();const second=selected(doc);tap(choice(),1);
+ send(el('overlay'),'down',4);send(el('overlay'),'move',4,170);await second;
+ assert(isMoving()&&el('overlay').classList.contains('hide'),'收牌期间开始的滑动有效');
+ send(game,'cancel',4);
+ const old=contexts.at(-1);
+ app.dispatchEvent(new app.Event('pagehide'));app.dispatchEvent(new app.Event('pageshow'));
+ assert(doc.querySelector('[data-resume]'),'返回时战斗暂停');
+ doc.querySelector('[data-resume]').click();
+ const ctx=contexts.at(-1);
+ if(!ctx||!old){log('未验证音频，请确认浏览器开启声音');return}
+ const t=ctx.currentTime;
+ await new Promise(resolve=>app.requestAnimationFrame(()=>app.requestAnimationFrame(resolve)));
+ assert(ctx!==old&&ctx.state==='running'&&ctx.currentTime>t,'恢复后 Web Audio 时钟运行');
+ const music=await peak(ctx.meters[0]);
+ assert(music>.001,'恢复后战斗音乐有信号 '+music.toFixed(3));
+ app.sound('parry');
+ const sfx=await peak(ctx.meters.at(-1));
+ assert(ctx.meters.length>=2&&sfx>.001,'恢复后格挡音效有信号 '+sfx.toFixed(3));
+ app.pause();log('全部通过')
+}
+frame.addEventListener('load',()=>btn.disabled=false);
+if(frame.contentDocument?.querySelector('.launch'))btn.disabled=false;
+btn.onclick=()=>test().catch(e=>log('失败 '+e.message))
+</script></html>
