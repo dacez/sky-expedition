@@ -84,7 +84,7 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
     const other=t===axe?mage:axe;other.hp=other.max*.5;
     const before=t.hp;
     priest.cd=0;leadCompany(priest,.01);assert.equal(priest.prayer,t);
-    leadCompany(priest,.7);assert.equal(t.hp,before+Math.min(150,Math.round(t.max*.12)));
+    leadCompany(priest,.7);assert.equal(t.hp,before+Math.min(350,Math.round(t.max*.22)));
     assert.equal(troop.hp,1);assert.equal(other.hp,other.max*.5);
     leadCompany(priest,.5);assert.equal(priest.prayer,null)
    }

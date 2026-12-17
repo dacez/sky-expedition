@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>晴空远征 · 被动技能与血球测试</title>
+<style>body{margin:0;background:#13243c;color:white;font:14px system-ui}main{display:flex;gap:8px}section{overflow:hidden}iframe{border:0;transform-origin:0 0}</style>
+<main></main><output></output>
+<script>
+async function sample(w,h,scale){
+ const pane=document.createElement('section'),frame=document.createElement('iframe');
+ pane.style.width=w*scale+'px';pane.style.height=h*scale+'px';
+ frame.width=w;frame.height=h;frame.style.transform='scale('+scale+')';
+ const loaded=new Promise(resolve=>frame.onload=resolve);
+ frame.src='../index.html?preview=skills';pane.append(frame);document.querySelector('main').append(pane);await loaded;
+ const app=frame.contentWindow,doc=app.document;
+ if(!doc.getElementById('buildStamp').textContent.includes('3D'))throw Error('需要 WebGL 2');
+ let seed=433;
+ app.Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ app.requestAnimationFrame=()=>{};
+ await new Promise(resolve=>requestAnimationFrame(resolve));
+ // Freeze the game loop to capture the same skill frame on both devices.
+ app.removeEventListener('blur',app.leaveBattle);
+ app.requestAnimationFrame=()=>{};
+ doc.querySelector('.launch').click();
+ const c=app.runStats(),back=app.skillValues('back'),follow=app.skillValues('follow');
+ for(let n=0;n<2;n++)app.applyCut(c,0,c.range,.7,back,null);
+ app.sendSwords(c,1.35,follow);
+ app.killShock({x:785,y:853});
+ app.dropXP({x:1170,y:1140,type:'melee'});
+ app.tryAutoStorm=()=>{};
+ for(let i=0;i<4;i++)app.step(.04);
+ app.draw();
+ if(!doc.getElementById('overlay').classList.contains('hide'))throw Error('绘制失败');
+ document.querySelector('output').append(w+'×'+h+' · 三技能与血球 ✓　')
+}
+(async()=>{await sample(1280,720,.68);await sample(390,844,.9)})().catch(e=>document.querySelector('output').textContent=String(e))
+</script></html>
