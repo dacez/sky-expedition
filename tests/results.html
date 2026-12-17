@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>晴空远征 · 胜败结算验证</title>
+<style>
+body{margin:0;background:#14283e;color:white;font:14px system-ui}
+main{display:flex;align-items:center;gap:8px;padding:8px}
+section{position:relative;overflow:hidden}
+iframe{border:0;transform-origin:0 0}
+</style>
+<main></main><output></output>
+<script>
+const params=new URLSearchParams(location.search);
+const fail=params.has('loss');
+async function sample(width,height,scale,win){
+ const pane=document.createElement('section'),frame=document.createElement('iframe');
+ pane.style.width=width*scale+'px';pane.style.height=height*scale+'px';
+ frame.width=width;frame.height=height;frame.style.transform='scale('+scale+')';
+ const loaded=new Promise(resolve=>frame.onload=resolve);
+ frame.src='../index.html';
+ pane.append(frame);document.querySelector('main').append(pane);await loaded;
+ const app=frame.contentWindow,doc=app.document;
+ app.start('warrior');
+ for(let j=0;j<200;j++){
+  app.step(.04);app.chooseUpgrade(0);
+ }
+ app.draw();
+ for(let i=0;i<52;i++)app.hit({hp:38,type:'melee',x:1000,y:1000},40,true,false);
+ app.collectXP(.1);
+ for(let i=0;i<6;i++)app.chooseUpgrade(0);
+ for(let i=0;i<7;i++)app.parry({enemy:true,life:2,x:450,y:450});
+ if(!win){app.updateStorm(4);app.hurt(500,'哥布林弓箭手')}
+ app.finish(win);
+ const card=doc.querySelector('.outcome'),box=doc.querySelector('.replay').getBoundingClientRect();
+ document.querySelector('output').append(width+'×'+height+' '+doc.querySelector('.honor h1').textContent+' '+(card.scrollHeight<=card.clientHeight+1&&box.bottom<=height?'✓':'检查滚动')+'　');
+}
+(async()=>{
+ if(params.has('small')){await sample(320,568,1,true);await sample(844,390,1,false)}
+ else if(params.has('portrait')){await sample(390,844,1,true);await sample(390,844,1,false)}
+ else{await sample(1280,720,.72,!fail);await sample(390,844,.88,fail)}
+})().catch(e=>document.querySelector('output').textContent=e.message);
+</script></html>

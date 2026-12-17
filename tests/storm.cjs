@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
 const src=html.split('<script>')[1].split('</script>')[0];
 const storage=new Map();
-function simulate(is3D,expected,blocked=false){
+function simulate(expected,blocked=false){
  const elements={},events={};
  const localStorage={
   getItem(key){if(blocked)throw Error('disabled');return storage.get(key)??null},
@@ -18,7 +18,7 @@ function simulate(is3D,expected,blocked=false){
  }};
  function check(){
   CONFIG.feedback.sound=0;
-  stage=is3D?{render(){}}:null;
+  stage={render(){}};
   start('warrior');
   assert.equal(autoStorm,expected);
   assert.equal($('castLabel').textContent,expected?'自动':'手动');
@@ -57,12 +57,12 @@ function simulate(is3D,expected,blocked=false){
  }
  eval(src+'\n('+check.toString()+')()');
 }
-for(const mode of [true,false]){
+{
  storage.clear();
- simulate(mode,true);
- simulate(mode,false); // explicit manual preference survived reload
- simulate(mode,true,true); // blocked storage
+ simulate(true);
+ simulate(false); // explicit manual preference survived reload
+ simulate(true,true); // blocked storage
  storage.set('sky-auto-storm','1');
- simulate(mode,true);
+ simulate(true);
 }
 console.log('Storm controls passed');

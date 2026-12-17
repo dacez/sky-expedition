@@ -2,16 +2,16 @@
 <style>
 body{margin:12px;background:#102236;color:#ffedb7;font:14px system-ui}
 main{display:grid;grid-template-columns:72fr 19fr;gap:8px 12px;max-width:880px}
-canvas{max-width:100%;max-height:39vh;display:block;margin-top:4px}
+canvas{max-width:100%;max-height:78vh;display:block;margin-top:4px}
 iframe{position:fixed;top:0;left:0;opacity:0;pointer-events:none;border:0}
 </style>
 <main></main><p id="result">正在绘制同一场景…</p>
 <script>
-async function capture(width,height,flat){
+async function capture(width,height){
  const frame=document.createElement('iframe');
  frame.width=width;frame.height=height;
  const load=new Promise(resolve=>frame.onload=resolve);
- frame.src='../index.html'+(flat?'?render=2d':'');
+ frame.src='../index.html';
  document.body.append(frame);await load;
  const app=frame.contentWindow,doc=app.document;
  const version=doc.title.split(' · ')[1];
@@ -32,9 +32,9 @@ async function capture(width,height,flat){
  app.pause();
  const readout=doc.querySelector('.runPanel .tag').textContent;
  if(readout!==stamp)throw Error('渲染模式或版本发生变化');
- const actual=readout.includes('3D')?'3D':'2D';
- const match=actual===(flat?'2D':'3D');
- card.textContent=version+' · '+width+'×'+height+' · '+actual+(match?'':' ⚠ 已降级');
+ const actual=readout.includes('3D')?'3D':'未启用 3D';
+ const match=actual==='3D';
+ card.textContent=version+' · '+width+'×'+height+' · '+actual+(match?'':' ⚠ 3D 不可用');
  card.appendChild(out);
  document.querySelector('main').appendChild(card);
  frame.remove();
@@ -42,7 +42,7 @@ async function capture(width,height,flat){
 }
 (async()=>{
  let ok=true;
- for(const flat of [false,true])for(const [w,h] of [[1280,720],[390,844]])ok=await capture(w,h,flat)&&ok;
- document.getElementById('result').textContent=ok?'四个画面已生成，请核对飞剑、剑气与角色。':'有画面发生降级，请单独检查 3D 支持。'
+ for(const [w,h] of [[1280,720],[390,844]])ok=await capture(w,h)&&ok;
+ document.getElementById('result').textContent=ok?'两个画面已生成，请核对飞剑、剑气与角色。':'画面未正常加载，请单独检查 3D 支持。'
 })().catch(e=>document.getElementById('result').textContent=String(e));
 </script></html>

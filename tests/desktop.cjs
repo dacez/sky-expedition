@@ -12,7 +12,9 @@ const elem=id=>({style:{setProperty:noop},innerHTML:'',focus:()=>focus=id,classL
  addEventListener:(k,f)=>events[id+k]=f,getContext:k=>{if(k==='2d')return context;contexts++;return null}});
 const document={createElement:elem,addEventListener:noop,getElementById:id=>elements[id]||(elements[id]=elem(id))};
 function check(){
- assert.equal(contexts,0);
+ assert.equal(contexts,1);
+ start('warrior');assert.equal(mode,'graphics');assert(!p);
+ makeStage=()=>({render:noop});retryStage();assert.equal(mode,'menu');
  events.overlayclick({target:{closest:()=>({dataset:{role:'warrior'}})}});
  assert.equal(focus,'game');
  assert(canvas.width*canvas.height<=3600000);
@@ -37,9 +39,9 @@ function check(){
  for(let i=0;i<14;i++)monitorFrame(200);
  assert(stage);assert(canvas.width*canvas.height<=1000000);
  for(let i=0;i<14;i++)monitorFrame(200);
- assert.equal(stage,null);assert.equal(p,player);
+ assert(stage);assert.equal(p,player);assert(canvas.width*canvas.height<=620000);
  stage={render(){throw Error('simulated WebGL failure')}};
- draw();assert.equal(stage,null);assert.equal(p,player);assert.equal(mode,'play');
- console.log('Desktop controls and fallback passed');
+ draw();assert.equal(stage,null);assert.equal(p,player);assert.equal(mode,'graphics');retryStage();assert.equal(p,player);assert.equal(mode,'play');
+ console.log('Desktop controls and WebGL recovery passed');
 }
 eval(src+'\n('+check.toString()+')()');

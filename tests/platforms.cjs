@@ -3,11 +3,11 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const src=html.split('<script>')[1].split('</script>')[0];
-for(const touch of [false,true])for(const flat of [false,true])check(touch,flat);
-function check(touch,flat){
+for(const touch of [false,true])check(touch);
+function check(touch){
  const events={},elements={},noop=()=>{},calls=[];
  const innerWidth=touch?390:1280,innerHeight=touch?844:720,devicePixelRatio=touch?2:1;
- const window={PointerEvent:class{},location:{search:flat?'?render=2d&v=test':'?v=test'}};
+ const window={PointerEvent:class{},location:{search:'?v=test'}};
  const addEventListener=(k,f)=>events[k]=f,requestAnimationFrame=noop;
  const Image=class{constructor(){this.complete=true;this.width=this.height=this.naturalWidth=400}};
  const gradient=()=>({addColorStop:noop});
@@ -19,7 +19,7 @@ function check(touch,flat){
   const el={style:{setProperty:noop},classList:{add:noop,remove:noop,toggle:noop},innerHTML:'',
    addEventListener:(k,f)=>events[id+k]=f,getContext(type){
     if(type==='2d')return proxy({...methods});
-    assert(!flat);
+    assert.equal(type,'webgl2');
     el.isScene=true;
     return proxy({getShaderParameter:()=>true,getProgramParameter:()=>true,
      get drawingBufferWidth(){return el.width},get drawingBufferHeight(){return el.height}})
@@ -29,8 +29,8 @@ function check(touch,flat){
  const document={title:html.match(/<title>(.*?)<\/title>/)[1],createElement:element,addEventListener:noop,
   getElementById:id=>elements[id]??=element(id)};
  function test(){
-  assert.equal(!!stage,!flat);
-  assert($('buildStamp').textContent.includes(flat?'2D':'3D'));
+  assert.equal(!!stage,true);
+  assert($('buildStamp').textContent.includes('3D'));
   CONFIG.feedback.sound=0;
   events.overlayclick({target:{closest:()=>({dataset:{role:'warrior'}})}});
   en=[];obs=[];autoStorm=false;
@@ -42,14 +42,27 @@ function check(touch,flat){
   danger=()=>{calls.push('danger');oldDanger()};
   for(const age of [.15,.44,.77,1.45,1.92]){
    p.storm.elapsed=age;calls.length=0;draw();
-   assert.equal(!!stage,!flat);
+   assert.equal(!!stage,true);
    assert.equal(calls.filter(c=>c==='steel').length,3);
    assert(calls.includes('wake')&&calls.lastIndexOf('wake')<calls.indexOf('steel'));
-   if(!flat)assert(calls.indexOf('scene')>=0&&calls.indexOf('scene')<calls.indexOf('steel'));
+   assert(calls.indexOf('scene')>=0&&calls.indexOf('scene')<calls.indexOf('steel'));
    assert(calls.indexOf('danger')>calls.lastIndexOf('steel'));
   }
   updateStorm(.1);calls.length=0;draw();assert(!calls.includes('steel'));
-  console.log(innerWidth,innerHeight,flat?'2D':'3D','passed')
+  for(let i=0;i<3;i++){
+   const old=run.picks.length;
+   run.xp=xpNeed();levelUp();assert.equal(mode,'upgrade');
+   const panel=$('overlay').innerHTML;
+   assert(panel.includes('3 选 1')&&panel.includes('只选一项'));
+   assert.equal((panel.match(/选这个/g)||[]).length,3);
+   const chosen=options[i].n;
+   const pick=()=>touch?events.overlayclick({target:{closest:()=>({dataset:{upgrade:String(i)}})}}):
+      events.keydown({key:String(1+i),code:'Digit'+(1+i),preventDefault:noop});
+   pick();pick();assert.equal(run.picks.length,old+1);
+   assert.equal(run.picks.at(-1),chosen);assert.equal(mode,'play');
+   assert($('picked').textContent.includes(chosen));
+  }
+  console.log(innerWidth,innerHeight,'3D','passed')
  }
  eval(src+'\n('+test.toString()+')()');
 }

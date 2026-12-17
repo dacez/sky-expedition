@@ -4,13 +4,13 @@ const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'
 const src=html.split('<script>')[1].split('</script>')[0];
 const settings=new Map();
 for(const [width,height] of [[390,844],[1280,720],[844,390],[1024,1024]]){
- for(const gpu of [true,false]){
+ {
   settings.clear();
-  checkLayout(width,height,gpu,'standard');
-  checkLayout(width,height,gpu,'panorama')
+  checkLayout(width,height,'standard');
+  checkLayout(width,height,'panorama')
  }
 }
-function checkLayout(innerWidth,innerHeight,gpu,expected){
+function checkLayout(innerWidth,innerHeight,expected){
  const elements={},events={},noop=()=>{},devicePixelRatio=2;
  const window={},addEventListener=noop,requestAnimationFrame=noop,Image=class{};
  const localStorage={getItem:k=>settings.get(k)??null,setItem:(k,v)=>settings.set(k,v)};
@@ -20,7 +20,7 @@ function checkLayout(innerWidth,innerHeight,gpu,expected){
  }};
  function test(){
   draw=noop;
-  stage=gpu?{render:noop}:null;resize();start('warrior');pause();
+  stage={render:noop};resize();start('warrior');pause();
   assert.equal(lens,expected);
   const zoom=id=>events.overlayclick({target:{closest:()=>({dataset:{zoom:id}})}});
   let previous=0,positions;
