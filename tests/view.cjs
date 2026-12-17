@@ -6,7 +6,7 @@ const settings=new Map();
 for(const [width,height] of [[390,844],[1280,720],[844,390],[1024,1024]]){
  for(const gpu of [true,false]){
   settings.clear();
-  checkLayout(width,height,gpu,'wide');
+  checkLayout(width,height,gpu,'standard');
   checkLayout(width,height,gpu,'panorama')
  }
 }
