@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.23 · 3D</title><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.24 · 3D</title><style>
 :root{--ivory:#fff7d9;--gold:#ffd77e;--navy:#172941;--edge:#8b5831;--pad:clamp(12px,2.6vw,40px);--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#172941;color:var(--ivory);font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -277,6 +277,12 @@ body:has(#overlay:not(.hide) .fitting) :is(#hud,#skill,#joy){visibility:hidden}
 .castHint{color:#c0ddea;font-size:13px;margin:0 0 12px}
 body:has(#overlay:not(.hide) .fitting) #castDock{visibility:hidden}
 @media(orientation:landscape) and (max-height:380px){#castMode{left:-55px;bottom:12px}}
+@media(orientation:landscape) and (max-height:580px){
+ .viewDock{width:212px;max-height:94dvh;overflow:auto}
+ .viewDock .angles.distance{display:grid;grid-template-columns:1fr 1fr}
+ .viewDock .angles,.viewDock .bar{flex-direction:row}
+ .viewDock .angles button,.viewDock .bar button{font-size:12px;min-height:38px}
+}
 </style></head><body>
 <canvas id="game" tabindex="0" aria-label="战场，使用 WASD 或方向键移动"></canvas><div id="cover"></div>
 <div id="hud" class="hide">
@@ -347,8 +353,27 @@ const compatibilityMode=/[?&]render=2d(?:&|$)/.test(window.location?.search||'')
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d',compatibilityMode?{willReadFrequently:true}:undefined),VW=960,VH=540;let W=CONFIG.map.radius*2,H=W,R=W/2,viewW=VW,viewH=VH,scale=1,mode='menu',p,obs=[],en=[],shots=[],zones=[],fx=[],elapsed=0,spawnT=0,kills=0,bossMade=false,warningCD=0,cam={x:0,y:0},keys=new Set(),joy={x:0,y:0,id:null},last=performance.now();const clamp=(a,b,c)=>Math.max(b,Math.min(c,a)), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y), rand=(a,b)=>a+Math.random()*(b-a), unit=(x,y)=>{let l=Math.hypot(x,y)||1;return [x/l,y/l]};
 let run=null,orbs=[],options=[],enemyGrid=new Map(),audio=null,soundTimes={},lastCritVisual=-10;
 // Single visual standard: no strobe, restrained outlines, smooth fade; never changes combat hitboxes.
-function resetCamera(){if(!p)return;cam.x=viewW>W?(W-viewW)/2:clamp(p.x-viewW/2,0,Math.max(0,W-viewW));cam.y=viewH>H?(H-viewH)/2:clamp(p.y-viewH/2,0,Math.max(0,H-viewH));}
-function updateCamera(dt){if(!p)return;let px=p.x-cam.x,py=p.y-cam.y,tx=cam.x,ty=cam.y;let dx=viewW*.18,dy=viewH*.18;if(px<viewW/2-dx)tx=p.x-(viewW/2-dx);else if(px>viewW/2+dx)tx=p.x-(viewW/2+dx);if(py<viewH/2-dy)ty=p.y-(viewH/2-dy);else if(py>viewH/2+dy)ty=p.y-(viewH/2+dy);tx=clamp(tx,0,Math.max(0,W-viewW));ty=clamp(ty,0,Math.max(0,H-viewH));let k=1-Math.exp(-12*dt);cam.x+= (tx-cam.x)*k;cam.y+=(ty-cam.y)*k;cam.x=viewW>W?(W-viewW)/2:clamp(cam.x,0,Math.max(0,W-viewW));cam.y=viewH>H?(H-viewH)/2:clamp(cam.y,0,Math.max(0,H-viewH));}
+// On long screens keep the hero clear of the HUD, even at the island rim.
+function cameraAxis(target,pos,span,world){
+ const margin=span*.16;
+ const edge=Math.max(0,(span-world)/2);
+ return clamp(clamp(target,-edge,world+edge-span),pos-span+margin,pos-margin)
+}
+function resetCamera(){
+ if(!p)return;
+ cam.x=cameraAxis(p.x-viewW/2,p.x,viewW,W);
+ cam.y=cameraAxis(p.y-viewH/2,p.y,viewH,H)
+}
+function updateCamera(dt){
+ if(!p)return;
+ const k=1-Math.exp(-12*dt);
+ function follow(at,pos,span,world){
+  const desired=clamp(at,pos-span*.58,pos-span*.42);
+  return cameraAxis(at+(desired-at)*k,pos,span,world)
+ }
+ cam.x=follow(cam.x,p.x,viewW,W);
+ cam.y=follow(cam.y,p.y,viewH,H)
+}
 function fade(t,d,attack=.045){let age=Math.max(0,d-t);return Math.min(1,age/attack)*Math.pow(Math.max(0,Math.min(1,t/d)),.8);}
 function sound(kind){if(!CONFIG.feedback.sound||!audio||audio.state!=='running')return;let now=audio.currentTime;if(now-(soundTimes[kind]??-10)<.065)return;soundTimes[kind]=now;try{let o=audio.createOscillator(),g=audio.createGain(),f=kind==='level'?740:kind==='parry'?980:kind==='kill'?360:180;o.type='sine';o.frequency.setValueAtTime(f,now);o.frequency.exponentialRampToValueAtTime(kind==='level'?1100:f*.65,now+.09);g.gain.setValueAtTime(.035,now);g.gain.exponentialRampToValueAtTime(.001,now+.12);o.connect(g);g.connect(audio.destination);o.start(now);o.stop(now+.13);}catch{}}
 function initAudio(){if(!CONFIG.feedback.sound)return;try{if(!audio){let A=window.AudioContext||window.webkitAudioContext;if(A)audio=new A();}audio?.resume()?.catch(()=>{});}catch{}}
@@ -389,11 +414,18 @@ if(window.navigator?.maxTouchPoints>0)document.documentElement.classList.add('ha
 let cameraAngle=65;
 try{const saved=Number(localStorage.getItem('sky-camera-v15'));if([40,65,82].includes(saved))cameraAngle=saved}catch{}
 let pitch=Math.sin(cameraAngle*Math.PI/180);
-let closer=false;
-try{closer=localStorage.getItem('sky-detail')==='1'}catch{}
+// The nominal view is independent of render resolution and tactical zoom.
+const distances={detail:1/1.34,standard:1,wide:1.4,panorama:1.6};
+let lens='wide',baseViewW=0,baseViewH=0;
+try{
+ const saved=localStorage.getItem('sky-view-distance');
+ if(Object.prototype.hasOwnProperty.call(distances,saved))lens=saved
+}catch{}
 function cameraPicker(){
- if(!stage)return '';
- return '<button class="inspect" data-zoom="1">'+(closer?'恢复大视野':'放大看细节')+'</button><div class="angles" aria-label="镜头俯角">'+[40,65,82].map((a,i)=>'<button data-angle="'+a+'" aria-pressed="'+(cameraAngle===a)+'">'+['斜视','高位','俯视'][i]+' '+a+'°</button>').join('')+'</div>';
+ const zoom='<div class="angles distance" role="group" aria-label="镜头距离">'+
+  Object.keys(distances).map((id,i)=>'<button data-zoom="'+id+'" aria-pressed="'+(lens===id)+'">'+['近景','标准','广角','全景'][i]+'</button>').join('')+'</div>';
+ if(!stage)return zoom;
+ return zoom+'<div class="angles" aria-label="镜头俯角">'+[40,65,82].map((a,i)=>'<button data-angle="'+a+'" aria-pressed="'+(cameraAngle===a)+'">'+['斜视','高位','俯视'][i]+' '+a+'°</button>').join('')+'</div>';
 }
 let stage=null,pixelBudget=compatibilityMode?1500000:3600000,slowFrames=0;
 function resize(){let d=Math.min(devicePixelRatio||1,2);const width=canvas.clientWidth||innerWidth,height=canvas.clientHeight||innerHeight;// Bound the backing buffers on large Retina displays without changing the field of view.
@@ -402,13 +434,21 @@ function resize(){let d=Math.min(devicePixelRatio||1,2);const width=canvas.clien
  const w=Math.max(1,Math.floor(width*d)),h=Math.max(1,Math.floor(height*d));
  if(canvas.width!==w)canvas.width=w;
  if(canvas.height!==h)canvas.height=h;
- scale=Math.min(canvas.width/VW,canvas.height/VH);if(height>width){scale=canvas.width/780;}else{scale*=680/780;}
- if(stage&&closer)scale*=1.34;viewW=canvas.width/scale;viewH=canvas.height/scale/(stage?pitch:1);resetCamera();}addEventListener('resize',resize);resize();
+ const nominal=height>width?canvas.width/780:Math.min(canvas.width/VW,canvas.height/VH)*680/780;
+ baseViewW=canvas.width/nominal;
+ baseViewH=canvas.height/nominal/(stage?pitch:1);
+ scale=nominal/distances[lens];
+ viewW=baseViewW*distances[lens];
+ viewH=baseViewH*distances[lens];
+ resetCamera();}addEventListener('resize',resize);resize();
 if(window.ResizeObserver)new ResizeObserver(()=>{if(canvas.clientWidth&&canvas.clientHeight)resize()}).observe(canvas);
 function blocks(x,y,r,o){return o.hp>0&&Math.abs(x-clamp(x,o.x,o.x+o.w))**2+Math.abs(y-clamp(y,o.y,o.y+o.h))**2<r*r}function free(x,y,r){return inside(x,y,r)&&!obs.some(o=>blocks(x,y,r,o));}function clear(a,b){let n=Math.ceil(dist(a,b)/12);for(let i=1;i<n;i++){let t=i/n;if(obs.some(o=>blocks(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,3,o)))return false;}return true;}
 function map(){let c=CONFIG.map;R=c.radius;W=H=R*2;obs=[];for(let y=100;y<H-100;y+=c.obstacleSpacing)for(let x=100;x<W-100;x+=c.obstacleSpacing){if(Math.hypot(x-R,y-R)<c.safeCenter+80||Math.random()<c.obstacleSkipChance)continue;let stone=Math.random()<c.stoneChance,w=stone?rand(70,132):44,h=stone?rand(34,82):44,ox=x+rand(-30,30),oy=y+rand(-25,25);if(![[ox,oy],[ox+w,oy],[ox,oy+h],[ox+w,oy+h]].every(([a,b])=>inside(a,b,35)))continue;obs.push({x:ox,y:oy,w,h,stone,hp:stone?Infinity:c.crateHP});}}
 function start(role){if(role!=='warrior')return;$('cover').classList.add('hide');initAudio();map();let c=CONFIG[role];p={x:R,y:R,r:c.radius,role,hp:c.hp,max:c.hp,speed:c.speed,atk:0,cd:0,shield:0,storm:null,inv:0,dir:0};run={level:1,maxLevel:1,xp:0,parries:0,swings:0,combo:0,comboT:0,skills:{shock:0,back:0,follow:0,storm:1},picks:[],procs:{},skillUses:0,skillLock:0,healBudget:CONFIG.upgrades.healPerSecondCap,critHits:0,endless:false,cleared:false,endlessStart:0,b:{damage:0,frequency:0,arc:0,hp:0,speed:0,cooldown:1,pickup:0,critChance:0,critMultiplier:0,killHeal:0}};orbs=[];options=[];en=[];shots=[];zones=[];fx=[];lastCritVisual=-10;resetCamera();elapsed=0;spawnT=0;kills=0;bossMade=false;warningCD=0;mode='play';keys.clear();releaseStick();$('overlay').classList.add('hide');focusBattle();for(let id of ['hud','skill','castDock'])$(id).classList.remove('hide');for(let i=0;i<Math.min(CONFIG.game.initialEnemies,CONFIG.game.maxEnemies);i++)spawn();hud();}
-function spawn(type){let w=CONFIG.waves,ec=CONFIG.elite,g=CONFIG.game,ws=waveStats(),roll=Math.random();type=type||(roll<w.casterShare?'caster':roll<w.casterShare+w.archerShare?'archer':'melee');let c=CONFIG[type],elite=type!=='boss'&&elapsed/g.duration>=ec.startFraction&&Math.random()<ec.chance,radius=c.radius*(elite?ec.sizeMultiplier:1),x,y,ok=false;for(let i=0;i<120;i++){let a=rand(0,Math.PI*2),r=rand(g.spawnMinDistance,g.spawnMaxDistance);x=p.x+Math.cos(a)*r;y=p.y+Math.sin(a)*r;let vx=cam.x,vy=cam.y,visible=x>vx-radius&&x<vx+viewW+radius&&y>vy-radius&&y<vy+viewH+radius;if(i<85&&visible)continue;if(free(x,y,radius)&&dist(p,{x,y})>g.spawnMinDistance*.8&&!en.some(e=>dist(e,{x,y})<e.r+radius)){ok=true;break;}}if(!ok)return false;let hp=c.hp*(type==='boss'?1:ws.hp)*(elite?ec.hpMultiplier:1);en.push({x,y,type,elite,hp,max:hp,speed:c.speed*(type==='boss'?1:ws.speed),damage:c.damage*(type==='boss'?1:ws.damage)*(elite?ec.damageMultiplier:1),r:radius,cd:type==='caster'?rand(1.3,2.6):rand(.1,1),dir:0,flash:0});return true;}
+function spawn(type){let w=CONFIG.waves,ec=CONFIG.elite,g=CONFIG.game,ws=waveStats(),roll=Math.random();type=type||(roll<w.casterShare?'caster':roll<w.casterShare+w.archerShare?'archer':'melee');let c=CONFIG[type],elite=type!=='boss'&&elapsed/g.duration>=ec.startFraction&&Math.random()<ec.chance,radius=c.radius*(elite?ec.sizeMultiplier:1),x,y,ok=false;for(let i=0;i<120;i++){let a=rand(0,Math.PI*2),r=rand(g.spawnMinDistance,g.spawnMaxDistance);x=p.x+Math.cos(a)*r;y=p.y+Math.sin(a)*r;
+ // Keep the original spawn exclusion area when zooming out.
+ if(i<85&&Math.abs(x-p.x)<baseViewW/2+radius&&Math.abs(y-p.y)<baseViewH/2+radius)continue;
+ if(free(x,y,radius)&&dist(p,{x,y})>g.spawnMinDistance*.8&&!en.some(e=>dist(e,{x,y})<e.r+radius)){ok=true;break;}}if(!ok)return false;let hp=c.hp*(type==='boss'?1:ws.hp)*(elite?ec.hpMultiplier:1);en.push({x,y,type,elite,hp,max:hp,speed:c.speed*(type==='boss'?1:ws.speed),damage:c.damage*(type==='boss'?1:ws.damage)*(elite?ec.damageMultiplier:1),r:radius,cd:type==='caster'?rand(1.3,2.6):rand(.1,1),dir:0,flash:0});return true;}
 function move(a,dx,dy){let [nx,ny]=project(a.x+dx,a.y+dy,a.r);if(free(nx,ny,a.r)){a.x=nx;a.y=ny;return;}[nx,ny]=project(a.x+dx,a.y,a.r);if(free(nx,ny,a.r)){a.x=nx;a.y=ny;}[nx,ny]=project(a.x,a.y+dy,a.r);if(free(nx,ny,a.r)){a.x=nx;a.y=ny;}}
 function hurt(n){if(p.shield>0||p.inv>0)return;p.hp=Math.max(0,p.hp-n);p.inv=CONFIG.game.invincibleAfterHit;burst(p.x,p.y,'#d92d45',8);if(!p.hp)finish(false);}
 function burst(x,y,c,n=6){if(!CONFIG.feedback.particles)return;let count=Math.min(3,Math.max(1,Math.round(n*.33)));for(let i=0;i<count&&fx.filter(f=>f.particle).length<Math.min(90,CONFIG.feedback.maxParticles);i++){let a=rand(0,6.28),v=rand(15,48);fx.push({particle:true,x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.32,c});}}
@@ -707,8 +747,8 @@ if(mode==='pause'&&stage&&b.dataset.inspect){openFitting();return}
 if(fitting&&b.dataset.flip){fitting.index=(fitting.index+Number(b.dataset.flip)+roster.length)%roster.length;fitting.time=0;fitting.drag=null;showModel();return}
 if(fitting&&b.dataset.lens){fitting.angle=Number(b.dataset.lens);showModel();return}
 if(fitting&&b.dataset.act){fitting.action=b.dataset.act;fitting.time=0;for(const btn of panelRoot.querySelectorAll('[data-act]'))btn.setAttribute('aria-pressed',String(btn===b));return}
-if(mode==='pause'&&b.dataset.stats){showRunPanel();return}if(mode==='pause'&&b.dataset.zoom){
- closer=!closer;try{localStorage.setItem('sky-detail',closer?'1':'0')}catch{}
+if(mode==='pause'&&b.dataset.stats){showRunPanel();return}if(mode==='pause'&&Object.prototype.hasOwnProperty.call(distances,b.dataset.zoom)){
+ lens=b.dataset.zoom;try{localStorage.setItem('sky-view-distance',lens)}catch{}
  resize();viewDock();draw();return
 }if(mode==='pause'&&b.dataset.angle){
  const next=Number(b.dataset.angle);if(![40,65,82].includes(next))return;
@@ -1355,7 +1395,7 @@ function danger(){
   if(!seen(z.x,z.y,z.r))continue;
   const q=z.t/z.max;
   ctx.save();ctx.translate(z.x,z.y);
-  circle(0,0,z.r,null,'#ff5a32a8',1.9);
+  circle(0,0,z.r,null,'#ff5a32a8',1.9*Math.max(1,distances[lens]));
   ctx.restore();
   ctx.save();if(stage){ctx.translate(z.x,z.y);ctx.scale(1,1/pitch);ctx.translate(-z.x,-z.y)}meteor(z);ctx.restore();
  }
@@ -1363,7 +1403,7 @@ function danger(){
   if(!seen(s.x,s.y))continue;
   if(!s.enemy){circle(s.x,s.y,s.r,'#ffd83e','#9f6113',2);continue}
   ctx.save();ctx.translate(s.x,s.y);ctx.rotate(Math.atan2(s.vy,s.vx));
-  const r=Math.max(4,s.r);
+  const r=Math.max(4,s.r)*Math.max(1,Math.sqrt(distances[lens]));
   shape([-4*r,-.25*r,0,-.6*r,0,.6*r,-4*r,.25*r],'#bc153995');
   shape([r*1.85,0,-r*1.5,-r*1.1,-r*.8,0,-r*1.5,r*1.1],'#f5253b','#7b1535',3);
   shape([r*1.65,0,-r*1.35,-r,-r*.7,0,-r*1.35,r],'#ff2941','#ffe1c4',1.3);
