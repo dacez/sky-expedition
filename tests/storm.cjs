@@ -33,10 +33,22 @@ function simulate(is3D,expected,blocked=false){
   obs=[];pause();tryAutoStorm();assert.equal(run.skillUses,0);pause();
   keys.add('s');const y=p.y;step(.02);assert(p.y>y);keys.clear();
   assert.equal(run.skillUses,1);assert(target.hp<10000);
+  assert(fx.some(f=>f.spark),'actual contact should make sparks');
+  const s=p.storm;
+  const m=[1,0,0,2,0,1,0,-7,0,0,1,1];
+  for(const angle of [40,65,82]){
+   pitch=Math.sin(angle*Math.PI/180);
+   for(const dir of [0,1,2,3,4,5]){
+    const cue=bladeCue(s,p.x,p.y,1,dir,m);
+    assert(Math.abs(cue.reach*Math.cos(cue.a)-(23*Math.sin(dir)+82*Math.cos(dir)))<1e-6);
+    assert(Math.abs(cue.reach*Math.sin(cue.a)-(82*Math.sin(dir)-23*Math.cos(dir)))<1e-6);
+    assert(Number.isFinite(cue.lift))
+   }
+  }
   const cd=p.cd;
   events.castModeclick();assert(p.storm);assert.equal(p.cd,cd);
   skill();assert.equal(run.skillUses,1);
-  updateStorm(3);p.cd=.04;events.castModeclick();step(.02);
+  updateStorm(3);assert.equal(s.ticks,8);assert.equal(p.storm,null);p.cd=.04;events.castModeclick();step(.02);
   assert.equal(run.skillUses,1);step(.03);assert.equal(run.skillUses,2);
   pause();
   events.overlayclick({target:{closest:()=>({dataset:{cast:'manual'}})}});

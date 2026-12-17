@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.25 · 3D</title><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.26 · 3D</title><style>
 :root{--ivory:#fff7d9;--gold:#ffd77e;--navy:#172941;--edge:#8b5831;--pad:clamp(12px,2.6vw,40px);--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#172941;color:var(--ivory);font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -494,7 +494,15 @@ function attack(){let c=runStats(),range=c.range,back=skillValues('back'),follow
  p.dir=a;applyCut(c,a,far,half,back,follow);p.atk=c.attackInterval}
 function applyCut(c,a,far,half,back,follow){const range=c.range;
  run.swings++;let main=slash(a,far,half,c.damage,range,1);if(back&&run.swings%back.every===0){slash(a+Math.PI,range,half,c.damage*back.damage,range,1,true);proc('back');}if(follow&&main.crit){slash(a,range*follow.range,half,c.damage*follow.damage,range*follow.range,1,false);proc('follow');}}
-function stormTick(){let st=p.storm;if(!st)return;st.ticks++;for(let e of en)if(stormTarget(e,st.range))hit(e,st.damage,true);for(let o of obs){if(o.stone||o.hp<=0)continue;let q={x:clamp(p.x,o.x,o.x+o.w),y:clamp(p.y,o.y,o.y+o.h)};if(dist(p,q)<=st.range&&clear(p,q))hit(o,st.damage);}if(CONFIG.skillRules.projectileParry)for(let s of shots)if(s.enemy&&s.life>0&&dist(p,s)<=st.range+s.r&&clear(p,s))parry(s);}
+function stormTick(){
+ let st=p.storm;if(!st)return;
+ st.ticks++;
+ let sparks=0;
+ for(let e of en)if(stormTarget(e,st.range)){
+  if(CONFIG.feedback.particles&&sparks++<4)fx.push({spark:true,x:e.x,y:e.y-e.r,t:.13,a:Math.atan2(e.y-p.y,e.x-p.x)+st.ticks*.7});
+  hit(e,st.damage,true)
+ }
+ for(let o of obs){if(o.stone||o.hp<=0)continue;let q={x:clamp(p.x,o.x,o.x+o.w),y:clamp(p.y,o.y,o.y+o.h)};if(dist(p,q)<=st.range&&clear(p,q))hit(o,st.damage);}if(CONFIG.skillRules.projectileParry)for(let s of shots)if(s.enemy&&s.life>0&&dist(p,s)<=st.range+s.r&&clear(p,s))parry(s);}
 function updateStorm(dt){let st=p.storm;if(!st)return;st.elapsed=Math.min(st.duration,st.elapsed+dt);while(st.ticks*st.interval<=st.elapsed+1e-8&&st.ticks*st.interval<st.duration-1e-8)stormTick();p.shield=Math.max(0,st.duration-st.elapsed);if(st.elapsed>=st.duration-1e-8){p.storm=null;p.shield=0;p.atk=Math.max(0,runStats().attackInterval*.25);}}
 const castKey='sky-auto-storm';
 let autoStorm=true;
@@ -711,7 +719,8 @@ function galleryDraw(){
  const unit=w/(canvas.clientWidth||innerWidth);
  const wide=w>h&&h/unit<=600;
  const space=wide?h*.97:Math.max(h*.36,h-unit*322);
- const s=Math.min(w/(wide?369:223),space/170);
+ const preview=!fitting.index&&fitting.action==='Tempest';
+ const s=preview?Math.min(w/360,space/330):Math.min(w/(wide?369:223),space/170);
  const cy=h*(wide?.5:.47)+s*(12+30*Math.sqrt(1-ratio*ratio));
  const saved={cam,pitch,viewW,viewH};
  ctx.save();ctx.setTransform(1,0,0,1,0,0);
@@ -733,7 +742,9 @@ function galleryDraw(){
  }
  ctx.restore();
  try{
-  pitch=ratio;viewW=w/s;viewH=h/s/pitch;cam={x:-viewW/2,y:-cy/s/pitch};stage.render()
+  pitch=ratio;viewW=w/s;viewH=h/s/pitch;cam={x:-viewW/2,y:-cy/s/pitch};
+  stormCue=null;stage.render();
+  if(preview){ctx.save();ctx.setTransform(s,0,0,s*pitch,w/2,cy);tempest(stormCue,true);ctx.restore()}
  } finally {cam=saved.cam;pitch=saved.pitch;viewW=saved.viewW;viewH=saved.viewH}
 }
 function showRunPanel(){fitting=null;$('overlay').innerHTML='<div class="panel runPanel"><h1>本局属性</h1><div class="tag">'+(stage?'3D · WEBGL':'2D · 兼容模式')+'</div>'+castOptions()+cameraPicker()+(stage?'<button class="inspect" data-inspect="1">角色图鉴 · 战士与怪物</button>':'')+runPanel()+'<div class="choices"><button data-resume="1">继续远征</button><button data-menu="1">返回首页</button></div></div>';$('overlay').classList.remove('hide');}
@@ -1158,63 +1169,125 @@ function knightFrame(a,feet,theta,row){
   ctx.drawImage(art.warrior,a.x-size/2,top,size,size)
  }
 }
-function spinPose(a,feet,h){
- const s=a.storm,age=s.elapsed;
- // A full revolution spans two damage pulses at the default skill speed.
- const turn=age*2;
- const theta=s.startAngle+turn*TAU;
- const opacity=Math.min(1,age/.09,(s.duration-age)/.11);
- const lift=2.2*Math.sin(Math.PI*Math.min(1,age/.24))+1.1*(1-Math.cos(theta*2));
- const x=a.x,y=feet-h*.32-lift;
- // Draw the back half of the blade sweep behind the helmet and cloak.
- function sweep(front){
-  ctx.save();ctx.translate(x,y);ctx.scale(1,.50);
-  const length=2.8,rad=h*.72;
-  ctx.beginPath();ctx.rect(-rad*2,front?0:-rad*2,rad*4,rad*2);ctx.clip();
-  ctx.globalAlpha=opacity;
-  ribbon(0,0,rad*1.1,theta-length,length,h*.24,'#0e83a092');
-  ribbon(0,0,rad*1.06,theta-length,length,h*.17,'#21d8f5c4');
-  ribbon(0,0,rad,theta-length*.72,length*.72,h*.085,'#cafff7');
-  ribbon(0,0,rad*1.25,theta-2.1,1.9,h*.045,'#fff2b3');
-  ribbon(0,0,rad*.85,theta+1,1.86,3,'#8ee6e49c');
-  ctx.restore();
- }
- sweep(false);
- knightFrame(a,feet-lift,theta,13);
- sweep(true);
+// Project the animated blade tip into the same ground coordinates as the rig.
+// Keep this frame's pose for the foreground pass after WebGL compositing.
+let stormCue=null;
+function bladeCue(s,x,y,size,dir,m){
+ const sn=Math.sin(dir),cs=Math.cos(dir),q=.245+Math.sqrt(1-pitch*pitch)/pitch;
+ const X=m[0]*21+m[1]*89+m[2]*25+m[3],Y=m[4]*21+m[5]*89+m[6]*25+m[7],Z=m[8]*21+m[9]*89+m[10]*25+m[11];
+ return {s,x,y,a:dir-Math.atan2(X,Y),reach:Math.hypot(X,Y)*size,lift:(Z*q-1.47)*size}
 }
-function storm(){
- const s=p.storm,r=s.range;
- ctx.save();
- ctx.globalAlpha=Math.min(1,s.elapsed/.14,Math.max(0,(s.duration-s.elapsed)/.18));
- circle(p.x,p.y,r,null,'#74572677',3);circle(p.x,p.y,r,null,'#ffe4a1c4',1.5);
- for(let i=0;i<3;i++){
-  const a=s.startAngle+s.elapsed*2.65+TAU*i/3;
-  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a);
-  // Spiral from the center to the outer guard, staying inside the damage radius.
-  for(let band=0;band<2;band++){
-   ctx.beginPath();
-   for(let n=0;n<=36;n++){
-    const t=n/36,b=-2.4*(1-t)-.18-band*.18,d=(.25+.68*t)*r;
-    ctx.lineTo(Math.cos(b)*d,Math.sin(b)*d);
-   }
-   for(let n=36;n>=0;n--){
-    const t=n/36,b=-2.4*(1-t)-.18-band*.18,d=(.25+.68*t)*r-(band?3:10)*Math.sin(t*Math.PI);
-    ctx.lineTo(Math.cos(b)*d,Math.sin(b)*d);
-   }
-   ctx.fillStyle=band?'#fcf3ad7e':'#a5f9ee60';ctx.fill();
+function spinPose(a,feet,h){
+ const s=a.storm,theta=s.startAngle+s.elapsed*TAU*2;
+ const lift=1.1*(1-Math.cos(theta*2));
+ const cue={s,x:a.x,y:feet-lift,a:theta-.2,reach:a.r*6,lift:a.r*1.5};
+ tempest(cue,false);
+ knightFrame(a,feet-lift,theta,13);
+ tempest(cue,true)
+}
+// Open, scythe-shaped gusts. The head travels outwards and the tail
+// curls in as it loses speed. Each gust has a translucent wake and a lit edge.
+function gust(angle,rad,span,width,coil,alpha,rise,bright){
+ ctx.save();ctx.rotate(angle);
+ const trail=ctx.createLinearGradient(rad*Math.cos(span)*(1-coil),0,rad,0);
+ trail.addColorStop(0,'#2956ff00');trail.addColorStop(.56,'#008aff70');
+ trail.addColorStop(.91,'#2ffaffdc');trail.addColorStop(1,'#ffffff');
+ function stroke(k,offset,color,opacity){
+  ctx.beginPath();
+  for(let i=0;i<=40;i++){
+   const t=i<=20?i/20:2-i/20,u=1-t,b=-span*u;
+   const d=rad*(1-coil*u*u)-offset*t-(i>20?width*k*Math.sin(t*Math.PI)*t*1.65:0);
+   ctx.lineTo(Math.cos(b)*d,Math.sin(b)*d-rise*u)
   }
-  ribbon(0,0,r*.969,-1.94,1.94,15,'#aa632d84');
-  ribbon(0,0,r*.966,-1.94,1.94,10,'#ffd25adb');
-  ribbon(0,0,r*.964,-1.94,1.94,3.8,'#fff2c5');
-  ribbon(0,0,r*.87,-1.34,1.22,3,'#ffed94ca');
-  ctx.translate(r*.932,0);
-  shape([0,-23,7,-6,2,18,-8,1],'#f5bf59','#976030',1.1);
-  shape([0,-20,4,-5,1,14,-4,0],'#ffefab');
-  shape([0,-10,3,-3,0,6,-3,-3],'#26beda','#1b7389',.8);
-  ctx.restore();
+  ctx.closePath();ctx.fillStyle=color;ctx.globalAlpha=alpha*opacity;ctx.fill()
  }
+ stroke(1.38,0,trail,.88);stroke(.67,0,'#42ecff',.75);
+ stroke(.23,0,bright?'#ffffff':'#c9ffff',.98);
+ stroke(.065,width*1.05,'#d5ffff',.75);
+ ctx.restore()
+}
+function spiritSword(length){
+ ctx.save();ctx.scale(length/100,length/100);
+ // Faceted ice blade, swept brass guard and a sapphire in the hilt.
+ shape([-14,-3,10,-4,13,4,-14,3],'#143a77','#ffe699',1.8);
+ shape([4,0,21,-9,79,-5,103,0,79,5,21,9],'#0076da','#13549a',3);
+ shape([6,0,21,-8,80,-4,103,0,79,4,21,8],'#54faff','#eaffff',2);
+ shape([11,0,94,0,76,3,25,7],'#117bea');
+ shape([20,-3,96,0,25,1],'#fff');
+ shape([0,0,5,-8,19,-18,15,-7,20,0,15,7,19,18,5,8],'#ffd665','#814a22',1.6);
+ shape([2,0,11,-6,18,0,11,6],'#147ad0','#fffac0',2);
+ shape([-21,0,-14,-5,-9,0,-14,5],'#fff2ac');
+ ctx.restore()
+}
+// Rising filaments accelerate away from the grass, then break into spray.
+function shearWind(s,opacity){
+ const t=s.elapsed,r=s.range;
+ for(let j=0;j<9;j++){
+  const u=(t*1.55+j*.38197)%1,angle=s.startAngle+t*7.8+j*2.4;
+  const height=(28+u*63),span=1.3+u*1.4;
+  ctx.globalAlpha=opacity*Math.sin(u*Math.PI)*.8;
+  ctx.beginPath();
+  for(let n=0;n<=32;n++){
+   const f=n<=16?n/16:2-n/16;
+   const d=r*(.38+.28*f+.28*u)-(n>16?(j%3===1?8:3.8)*Math.sin(f*Math.PI):0);
+   const b=angle-(1-f)*span;
+   ctx.lineTo(d*Math.cos(b),d*Math.sin(b)-height*f*f+10)
+  }
+  ctx.closePath();ctx.fillStyle=j%3===1?'#a2feffac':'#edffff';ctx.fill()
+ }
+}
+function tempest(cue,front){
+ if(!cue)return;
+ const {s,x,y,a,reach,lift}=cue,t=s.elapsed,left=s.duration-t;
+ const attack=clamp(t/.12,0,1),release=clamp(left/.19,0,1);
+ const power=Math.min(attack,release),r=s.range;
+ const beat=t/s.interval,phase=beat%1;
+ const opacity=clamp(Math.min(t/.065,left/.12),0,1);
+ ctx.save();ctx.translate(x,y);
+ if(!front){
+  if(CONFIG.feedback.particles){ctx.save();shearWind(s,opacity);ctx.restore()}
+  // Three independently banking blades carve through different altitudes.
+  for(let i=0;i<3;i++){
+   const b=s.startAngle+TAU*i/3+5.35*t+.19*Math.sin(t*6+i*3);
+   const wave=Math.sin(8*t+i*2.1),d=r*(.45+.48*power+.054*wave);
+   const length=Math.min(105,r*.47)*(.72+.28*power)*(.94+.09*wave);
+   ctx.save();ctx.translate(0,-(12+wave*24)*power);
+   gust(b,d,1.47+.25*wave,24+wave*6,.49,opacity*.87,20*wave,false);
+   ctx.rotate(b);ctx.translate(d,0);ctx.rotate(.52+.28*wave);
+   ctx.translate(-length,0);ctx.globalAlpha=opacity;spiritSword(length);
+   ctx.restore()
+  }
+  // A new pair of cutting waves on every damage pulse.
+  const u=1-(1-phase)**2;
+  for(let j=0;j<2;j++){
+   const angle=s.startAngle+Math.floor(beat)*1.17+j*Math.PI+u*1.6;
+   gust(angle,r*(.39+.61*u),1.55,27,.29,opacity*Math.sin(phase*Math.PI)*.78,12,true)
+  }
+  if(CONFIG.feedback.particles)for(let i=0;i<25;i++){
+   const age=(t*(1.28+i%5*.11)+i*.618)%1,b=i*2.4+age*4.8+t*1.5;
+   const dist=r*(.42+.56*age),len=4+(i%5)*2;
+   ctx.save();ctx.translate(Math.cos(b)*dist,Math.sin(b)*dist-76*age*age);
+   ctx.rotate(b+1.38);ctx.globalAlpha=opacity*Math.sin(Math.PI*age);
+   shape([-len,0,0,-2.4,len*.8,0,0,2.4],['#edff9c','#fff9c9','#adffff','#159dc4'][i%4]);
+   ctx.restore()
+  }
+ }
+ // Split at the waist so a backswing passes behind the head.
+ ctx.save();ctx.beginPath();ctx.rect(-2*r,front?0:-2*r,4*r,2*r);ctx.clip();
+ ctx.translate(0,-lift);
+ // The inner streak terminates at the projected sword; the outer wave extends beyond it.
+ const force=Math.min(r,reach+(r-reach)*(.72+.22*Math.sin(phase*Math.PI))*power);
+ gust(a,reach,1.97,33,.28,opacity,0,true);
+ gust(a-.04,force,1.92,43,.48,opacity,13,true);
+ gust(a-.38,force*.9,1.1,11,.32,opacity*.85,-18,false);
+ ctx.rotate(a);ctx.globalAlpha=opacity;
+ const l=reach-9;
+ shape([l,-5,force-22,-6,force+1,0,force-24,5,l,5],'#87ffffd9');
+ shape([l,-1.6,force+1,0,l,2.5],'#ffffff');
+ ctx.translate(reach,0);halo(0,0,24,'#e3ffffe0','#00beff00');
+ shape([-18,0,-3,-3,0,-15,3,-3,21,0,3,3,0,15,-3,3],'#fffceb');
  ctx.restore();
+ ctx.restore()
 }
 // A meteor is the visual countdown of a caster zone. No independent timer or collision.
 function halo(x,y,r,core,edge){
@@ -1348,7 +1421,7 @@ function impact(f){
  ctx.restore();
 }
 function effects(){
- if(p.storm&&!stage)storm();
+
  ctx.save();
  for(const f of fx){
   if(!seen(f.x,f.y,Math.max(300,f.range||0)))continue;
@@ -1761,6 +1834,10 @@ function makeStage(){
    emit(mesh,q[3],q[7],q[11],q[0],q[4],q[8],q[1],q[5],q[9],q[2],q[6],q[10],0xffffff,0);
    return m
   })
+  if(s){
+   stormCue=bladeCue(s,a.x,a.y,a.r/14.9,st.heading,st.pose[bones.length-1]);
+   tempest(stormCue,false)
+  }
  }
  function blendBone(clip,t,j){
   const f=t*(clip.length-1),i=Math.min(clip.length-2,Math.floor(f));
@@ -2227,7 +2304,14 @@ function makeStage(){
    figure=heroLayer=true;
    if(combo)edgeLight(name,t,heading,0,0,1);
    const look=headLook(heading+(action==='Tempest'?t*TAU:0));
-   sampleClip(name,t).forEach((m,j)=>{
+   const parts=sampleClip(name,t);
+   if(action==='Tempest'){
+    const demo={elapsed:time,duration:Infinity,startAngle:heading-1.43,range:148,interval:.25};
+    stormCue=bladeCue(demo,0,0,1,heading+t*TAU,parts[bones.length-1]);
+    ctx.save();const sx=canvas.width/viewW,sy=canvas.height/viewH;
+    ctx.setTransform(sx,0,0,sy,-cam.x*sx,-cam.y*sy);tempest(stormCue,false);ctx.restore()
+   }
+   parts.forEach((m,j)=>{
     const q=look(j,m);
    emit(bones[j],q[3],q[7],q[11],q[0],q[4],q[8],q[1],q[5],q[9],q[2],q[6],q[10],0xffffff,0)
    });
@@ -2294,7 +2378,7 @@ function stagePaint(){
   }
  }
  for(const o of orbs)if(seen(o.x,o.y,24))halo(o.x,o.y,15,'#2bffe498','#14deb100');
- if(p.storm)storm();
+ stormCue=null;
  for(const a of en)if(a.type==='boss'&&seen(a.x,a.y,128)){
   const t=elapsed-(a.punch??-10);
   if(t<.21){
@@ -2308,12 +2392,7 @@ function stagePaint(){
   const lift=((a.type==='boss'?3.05:a.type==='caster'?3.84:2.94)+Math.sqrt(1-pitch*pitch)*2.9)/pitch;
   bar(a.x,a.y-a.r*(lift+(a.elite?.6:0)),a.r*2,a.hp/a.max,'#ff5168',5);
  }
- if(p.storm){
-  ctx.save();ctx.translate(p.x,p.y-22);
-  const b=p.storm.startAngle+p.storm.elapsed*TAU*2;
-  ribbon(0,0,64,b-2.8,2.8,10,'#16ddf9ba');ribbon(0,0,63,b-2.1,2.1,4,'#b8fffa');
-  ctx.restore()
- }
+ if(p.storm)tempest(stormCue,true);
 }
 function useSprites(){
  if(!stage)return;
