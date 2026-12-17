@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.30</title><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.31</title><style>
 :root{--ivory:#fff7d9;--gold:#ffd77e;--navy:#172941;--edge:#8b5831;--pad:clamp(12px,2.6vw,40px);--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#172941;color:var(--ivory);font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -331,7 +331,7 @@ body:has(#overlay:not(.hide) .fitting) #castDock{visibility:hidden}
 .boon.azure{--edge:#a7f1ff;--body:#104483;--lit:#249ff5;--dark:#0c1b41;--trim:#50a2df}
 .boon.violet{--edge:#f4ceff;--body:#532f7b;--lit:#b16cfe;--dark:#251538;--trim:#ac6acc}
 .boon.ruby{--edge:#ffd8a0;--body:#772d3d;--lit:#fa7750;--dark:#371329;--trim:#df885b}
-.foil{position:relative;isolation:isolate;width:100%;display:flex;align-items:center;flex-direction:column;overflow:hidden;min-height:min(436px,59vh);color:#fff;
+.foil{position:relative;isolation:isolate;width:100%;display:flex;align-items:center;flex-direction:column;overflow:hidden;min-height:min(394px,54vh);color:#fff;
  background:linear-gradient(160deg,#fff6c5,var(--edge) 15%,var(--trim) 43%,var(--edge) 71%,#ae7732);
  border:1px solid #23192a;border-radius:inherit;padding:4px 4px clamp(10px,1.65vw,20px);
  box-shadow:0 5px 0 #050c20,0 9px 20px #01071e88,inset 0 0 0 1px #fff6;
@@ -348,16 +348,17 @@ body:has(#overlay:not(.hide) .fitting) #castDock{visibility:hidden}
 .boonTitle{font:900 clamp(17px,3.2vw,28px)/1.2 var(--serif);color:#fff9e3;text-shadow:0 2px #0b102a}
 .purpose{font-size:clamp(14px,2.1vw,18px);line-height:1.45;margin:12px 0 9px;color:#f6f6ff;text-wrap:balance}
 .boon strong,.units{font-size:clamp(14px,2.2vw,19px);font-weight:750;color:var(--edge);line-height:1.4;font-variant-numeric:tabular-nums}
+.boon strong{margin-top:auto}
+.boon kbd{display:none}
+@media(hover:hover) and (pointer:fine) and (min-width:651px){
+ .boon kbd{display:block;position:absolute;top:12px;left:13px;font:600 14px/1.25 system-ui;color:var(--edge);text-shadow:0 1px 3px #050c20}
+}
 .boon strong .newValue{white-space:nowrap}.boon strong span:first-child{font-size:.85em;color:#f2f3ff;font-weight:500}
 .units{font-size:clamp(13px,2vw,16px)}
-.take{display:flex;align-items:center;justify-content:center;gap:9px;margin:auto auto 0;width:83%;padding:8px 0;border-radius:6px;font-size:17px;font-weight:850;color:#512d13;background:linear-gradient(#fff3bc,#ffcb60 75%,#ffb548);border:1px solid #ffeab2;box-shadow:0 3px #915527,0 5px 6px #07152b66,inset 0 0 0 1px #e69935}
-.foil>:nth-last-child(2){margin-bottom:15px}
-.take kbd{font:700 14px/20px system-ui;width:20px;border-radius:4px;background:#753a17;color:#fff4c2}
 #pickHelp{color:#fff2cd;font-size:clamp(15px,2vw,18px);margin:clamp(18px,4vh,34px) 0 0;text-shadow:0 1px 4px #001326}
 #picked{position:absolute;top:23%;left:50%;transform:translateX(-50%);pointer-events:none;background:linear-gradient(90deg,transparent,#091932eb 20% 80%,transparent);color:#ffdf93;font-weight:800;padding:7px 40px;white-space:nowrap;text-shadow:0 1px #112}
 @media(max-width:650px){
- .foil{min-height:clamp(292px,38vh,345px);padding-bottom:13px}
- .take{font-size:14px;padding:6px 0}.take kbd{display:none}
+ .foil{min-height:clamp(244px,31vh,286px);padding-bottom:18px}
  .sigil{height:clamp(80px,24vw,135px)}
  .boonType{margin-top:13px}.purpose{font-size:clamp(12px,3.4vw,15px);margin:9px 0}
  .boonTitle{font-size:clamp(16px,4.5vw,22px)}
@@ -373,11 +374,10 @@ body:has(#overlay:not(.hide) .fitting) #castDock{visibility:hidden}
  #pickTitle{font-size:23px;margin:0 0 10px}#pickHelp{font-size:14px;margin:12px 0 0}
  .foil{min-height:0;padding-bottom:10px}.sigil{height:min(23vh,110px)}
  .boonType{font-size:12px;margin:7px 0 2px}.boonTitle{font-size:18px}.purpose{font-size:13px;line-height:1.24;margin:4px 0}
- .boon strong,.units{font-size:13px;line-height:1.3}.take{font-size:14px;padding:4px 0}
- .foil>:nth-last-child(2){margin-bottom:7px}
+ .boon strong,.units{font-size:13px;line-height:1.3}
 }
 @media(max-height:350px){
- #pickHelp{display:none}.sigil{height:19vh}.take kbd{display:none}
+ #pickHelp{display:none}.sigil{height:19vh}
 }
 @media(hover:hover){
  .boon:not(:disabled){transition:transform .15s}
@@ -698,7 +698,7 @@ function upgradeCard(o,i){
  '<span class="foil"><span class="art">'+cardArt(k,i)+'</span><span class="jewels" aria-hidden="true">'+gems+'</span>'+
  '<span class="boonType">'+type+'</span><span class="boonTitle">'+title+'</span>'+
  '<span class="purpose">'+effect+'</span><strong>'+(value.length===2?'<span>'+value[0]+' → </span>'+'<span class="newValue">'+value[1]+'</span>':stat)+'</strong>'+
- (unit?'<span class="units">'+unit+'</span>':'')+'<span class="take"><kbd>'+(i+1)+'</kbd>选这个</span></span></button>'
+ (unit?'<span class="units">'+unit+'</span>':'')+'<kbd aria-hidden="true">'+(i+1)+'</kbd></span></button>'
 }
 let pendingCard=null,deckDirty=false;
 function levelUp(){
@@ -726,7 +726,7 @@ function selectCard(i){
  const move={i,run,options};
  pendingCard=move;
  for(const b of deck.querySelectorAll('.boon'))b.disabled=true;
- chosen.classList.add('chosen');chosen.querySelector('.take').textContent='已选择';
+ chosen.classList.add('chosen');
  deck.classList.add('picking');
  const glow=document.createElement('span');
  glow.className='pickGlow';glow.style.left=x+'px';glow.style.top=y+'px';

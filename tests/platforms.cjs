@@ -57,7 +57,9 @@ function check(touch){
    run.xp=xpNeed();levelUp();assert.equal(mode,'upgrade');
    const panel=$('overlay').innerHTML;
    assert(panel.includes('3 选 1')&&panel.includes('只选一项'));
-   assert.equal((panel.match(/选这个/g)||[]).length,3);
+   assert.doesNotMatch(panel,/选这个|class="take"/);
+   assert.equal((panel.match(/<button type="button" class="boon /g)||[]).length,3);
+   for(const n of [1,2,3])assert(panel.includes('aria-keyshortcuts="'+n+'"'));
    const chosen=options[i].n;
    const pick=()=>touch?events.overlayclick({target:{closest:()=>({dataset:{upgrade:String(i)}})}}):
       events.keydown({key:String(1+i),code:'Digit'+(1+i),preventDefault:noop});
