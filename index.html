@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.40</title><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.41</title><style>
 :root{--ivory:#fff7d9;--gold:#ffd77e;--navy:#172941;--edge:#8b5831;--pad:clamp(12px,2.6vw,40px);--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#172941;color:var(--ivory);font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -535,7 +535,7 @@ const DEFAULT_CONFIG = {
  shockwave:{chance1:.45,chance2:.65,chance3:.85,chance4:1,radius1:108,radius2:126,radius3:145,radius4:165,damage1:.95,damage2:1.1,damage3:1.25,damage4:1.45},
  backSlash:{every1:4,every2:3,every3:3,every4:2,damage1:1,damage2:1.15,damage3:1.45,damage4:1.75},
  criticalFollow:{damage1:.95,damage2:1.15,damage3:1.35,damage4:1.6,range1:2.35,range2:2.65,range3:3,range4:3.35},
- waves:{count1:72,count2:144,count3:216,count4:288,count5:36,cap1:30,cap2:60,cap3:100,cap4:150,cap5:220,hp1:1,hp2:1.2,hp3:1.4,hp4:1.7,hp5:2,damage1:1,damage2:1.1,damage3:1.2,damage4:1.35,damage5:1.5,speedIncrease:.15,archerShare:.15,casterShare:.05,bossRate:2,maxEnemyShots:45},
+ waves:{count1:72,count2:144,count3:216,count4:36,cap1:30,cap2:60,cap3:100,cap4:220,hp1:1,hp2:1.2,hp3:1.4,hp4:2,damage1:1,damage2:1.1,damage3:1.2,damage4:1.5,speedIncrease:.15,archerShare:.15,casterShare:.05,bossRate:2,maxEnemyShots:45},
  elite:{startFraction:.4,chance:.04,hpMultiplier:3,damageMultiplier:1.3,sizeMultiplier:1.25},
  storm:{duration1:2,duration2:2.25,duration3:2.5,duration4:3,cooldown1:12,cooldown2:11,cooldown3:10,cooldown4:9,range1:1.5,range2:1.65,range3:1.8,range4:2,damage1:.60,damage2:.70,damage3:.80,damage4:1,tickInterval:.25,minCooldown:7},
  endless:{rateStart:6,ratePerMinute:1,rateMax:12,hpPerMinute:.25,damagePerMinute:.12,speedPerMinute:.025,speedMax:1.35},
@@ -550,7 +550,7 @@ Object.assign(LABELS,{
  shockwave:['被动 · 破军连爆',...['击杀触发概率','冲击波半径','伤害倍率'].flatMap(n=>[1,2,3,4].map(i=>n+' Lv.'+i))],
  backSlash:['被动 · 回旋斩',...['触发次数','伤害倍率'].flatMap(n=>[1,2,3,4].map(i=>n+' Lv.'+i))],
  criticalFollow:['被动 · 追星飞剑',...['伤害倍率','距离倍率'].flatMap(n=>[1,2,3,4].map(i=>n+' Lv.'+i))],
- waves:['怪潮','第1波小兵总数','第2波小兵总数','第3波小兵总数','第4波小兵总数','决战开场小兵数','阶段1上限','阶段2上限','阶段3上限','阶段4上限','阶段5上限','阶段1血量倍率','阶段2血量倍率','阶段3血量倍率','阶段4血量倍率','阶段5血量倍率','阶段1伤害倍率','阶段2伤害倍率','阶段3伤害倍率','阶段4伤害倍率','阶段5伤害倍率','后期移速增幅','弓箭手比例','术士比例','决战增援/秒（每3秒成群）','敌方弹道上限'],
+ waves:['怪潮','第1波小兵总数','第2波小兵总数','第3波小兵总数','第4波决战开场小兵数','阶段1上限','阶段2上限','阶段3上限','决战上限','阶段1血量倍率','阶段2血量倍率','阶段3血量倍率','决战血量倍率','阶段1伤害倍率','阶段2伤害倍率','阶段3伤害倍率','决战伤害倍率','后期移速增幅','弓箭手比例','术士比例','决战增援/秒（每3秒成群）','敌方弹道上限'],
  elite:['精英怪','出现进度','刷新概率','生命倍率','伤害倍率','体型倍率'],
  storm:['主动 · 剑刃风暴',...['持续秒数','冷却秒数','范围倍率','伤害倍率'].flatMap(n=>[1,2,3,4].map(i=>n+' Lv.'+i)),'伤害间隔秒数','最低冷却'],endless:['无限模式','初始兵量系数','每波兵量系数增量','最大兵量系数','每波血量倍率增量','每波伤害倍率增量','每波速度倍率增量','最高速度倍率'],feedback:['战斗反馈','粒子(0/1)','音效(0/1)','粒子上限','暴击数字(0/1)']
 });
@@ -712,7 +712,7 @@ function audioOptions(){
 }
 function toggleAudio(k){
  if(!Object.prototype.hasOwnProperty.call(mixer,k))return;
- if(!CONFIG.feedback.sound){CONFIG.feedback.sound=1;mixer.music=mixer.effects=false;try{localStorage.setItem('sky-expedition-v36',JSON.stringify(CONFIG))}catch{}}
+ if(!CONFIG.feedback.sound){CONFIG.feedback.sound=1;mixer.music=mixer.effects=false;try{localStorage.setItem('sky-expedition-v41',JSON.stringify(CONFIG))}catch{}}
  mixer[k]=!mixer[k];
  try{for(const id of Object.keys(mixer))localStorage.setItem('sky-'+id,mixer[id]?'1':'0')}catch{}
  if(!mixer.effects)stopEffects();
@@ -741,7 +741,7 @@ function critRate(){return Math.min(CONFIG.upgrades.critChanceCap,CONFIG.warrior
 function critPower(){return Math.min(CONFIG.upgrades.critMultiplierCap,CONFIG.warrior.critMultiplier+run.b.critMultiplier)}
 function runStats(){let b=CONFIG.warrior,u=run.b,st=CONFIG.storm,v=skillValues('storm'),c={...b};c.damage*=1+u.damage;c.attackInterval/=1+u.frequency;c.speed*=1+u.speed;c.critChance=critRate();c.critMultiplier=critPower();c.arcFraction=Math.min(b.arcCap,b.arcFraction+u.arc);c.arcDegrees=c.arcFraction*360;c.stormDuration=v.duration;c.skillCooldown=Math.max(st.minCooldown,v.cooldown*u.cooldown);c.stormRange=c.range*v.range;c.stormDamage=c.damage*v.damage;return c;}
 function proc(k){run.procs[k]=(run.procs[k]||0)+1;}
-const FINAL_WAVE=5,companies=['melee','archer','caster'];
+const FINAL_WAVE=4,companies=['melee','archer','caster'];
 const commanders=[...companies,'priest'];
 // Scale only the artwork. Movement, hit tests and telegraphs stay in world units.
 const troopScale=a=>a.preview||a.type==='boss'?1:a.captain?1.18:a.elite?.9:.82;
@@ -754,10 +754,10 @@ const captains={
 
 const isFinal=()=>!run.endless&&run.wave?.number===FINAL_WAVE;
 function waveStats(){
- const w=CONFIG.waves,n=run?.wave?.number||1,i=Math.min(5,n);
+ const w=CONFIG.waves,n=run?.wave?.number||1,i=Math.min(FINAL_WAVE,n);
  if(run?.endless){
   const c=CONFIG.endless,t=n-FINAL_WAVE-1;
-  return {count:Math.max(3,Math.round(54*Math.min(c.rateMax,c.rateStart+c.ratePerMinute*t))),cap:CONFIG.game.maxEnemies,hp:w.hp5*1.2+c.hpPerMinute*t,damage:w.damage5*1.1+c.damagePerMinute*t,speed:Math.min(c.speedMax,1+w.speedIncrease+c.speedPerMinute*t)}
+  return {count:Math.max(3,Math.round(54*Math.min(c.rateMax,c.rateStart+c.ratePerMinute*t))),cap:CONFIG.game.maxEnemies,hp:w.hp4*1.2+c.hpPerMinute*t,damage:w.damage4*1.1+c.damagePerMinute*t,speed:Math.min(c.speedMax,1+w.speedIncrease+c.speedPerMinute*t)}
  }
  return {count:w['count'+i],cap:Math.min(CONFIG.game.maxEnemies,Math.max(8,Math.floor(w['cap'+i]))),
   hp:w['hp'+i]*(n===FINAL_WAVE?1.2:1),damage:w['damage'+i]*(n===FINAL_WAVE?1.1:1),
@@ -768,11 +768,17 @@ function waveNotice(title,detail){
  label('waveTitle',title);label('waveDetail',detail)
 }
 const formations=[
- {troops:['melee','caster'],chiefs:['archer'],title:'刀斧手、法师 · 追风弓王',group:14},
- {troops:['melee','archer'],chiefs:['melee','archer'],title:'刀斧手、弓箭手 · 斧王与弓王',group:20},
- {troops:companies,chiefs:companies,title:'三军合围 · 三名首领',group:32},
- {troops:companies,chiefs:commanders,title:'四名首领 · 优先击败牧师',group:42}
+ {troops:['melee'],chiefs:['melee','priest'],group:14,
+  title:'刀斧手 · 裂地斧王与翡翠牧师',alert:'斧王与牧师登场',hint:'避开斧王突袭，优先击败牧师'},
+ {troops:['melee','archer'],chiefs:['melee','archer','priest'],group:20,
+  title:'弓箭手加入 · 斧王、弓王与牧师',alert:'三将合围',hint:'侧移躲开箭阵，别让牧师持续治疗'},
+ {troops:companies,chiefs:commanders,group:32,
+  title:'法师加入 · 四名首领集结',alert:'四将集结',hint:'躲开三重焰落，优先击败牧师'},
+ {troops:companies,chiefs:commanders,title:'四将护卫石王 · 每 5 秒补召缺席首领'}
 ];
+// Endless mode keeps its original three combat captains.
+const endlessFormation={troops:companies,chiefs:companies,group:32,
+ title:'三军合围 · 三名首领',alert:'三将合围',hint:'避开三重焰落与斧王突袭'};
 const summonPeriod=5;
 const chiefSkills={melee:'裂地突袭',archer:'穿云箭阵',caster:'三重焰落',priest:'翡翠祷言'};
 const chiefLife=[0,2,2.05,2.15,2.25];
@@ -782,11 +788,11 @@ function chiefThreshold(w){return Math.ceil(w.total/3)}
 function beginWave(number){
  run.blasts=[];run.swords=[];
  en=[];shots=[];zones=[];warningCD=0;bossMade=false;
- const plan=run.endless?formations[2]:formations[Math.min(number,4)-1];
+ const plan=run.endless?endlessFormation:formations[number-1];
  const w=run.wave={number,plan,start:elapsed,castIndex:0,leaders:0,arrived:false,retry:0,reinforce:0,
   roster:{},alive:new Set(),summonAt:elapsed+summonPeriod};
  w.total=w.reserve=waveStats().count;
- if(isFinal())waveNotice('决战 · 熔岩石王','每 5 秒补召首领 · 牧师能治疗石王');
+ if(isFinal())waveNotice('第 4 波 · 熔岩石王',plan.title);
  else waveNotice(run.endless?'无限远征 · 第 '+(number-FINAL_WAVE)+' 波':'第 '+number+' 波',plan.title);
  advanceWave()
 }
@@ -808,24 +814,31 @@ function addTroops(amount,cap){
  const types=run.wave.plan.troops;
  const total=Math.min(Math.floor(amount),cap-en.length);
  for(let j=0;j<total;j++){
-  const type=types.length===2?(Math.random()<.17?types[1]:types[0]):null;
+  // Reinforcements must obey the same roster as the opening group.
+  let type=null;
+  if(types.length===1)type=types[0];
+  else if(types.length===2)type=Math.random()<.17?types[1]:types[0];
   if(!spawn(type,false,true,false))break
  }
 }
 function advanceSiege(w,stats){
  if(run.kingSlain)return;
  if(!bossMade){
-  if(!formation(['boss',...companies])){w.retry=elapsed+.25;return}
-  bossMade=true;w.summonAt=elapsed+summonPeriod;w.reinforce=elapsed+3;
-  addTroops(stats.count-companies.length,stats.cap-commanders.length);
+  // Spawn king, one of each troop, and all four guards as one unit. If
+  // placement fails, retry without exposing a half-built siege to combat.
+  const {troops,chiefs}=w.plan,start=en.length;
+  if(!formation(['boss',...troops])||!formation(chiefs,true)){
+   en.length=start;w.retry=elapsed+.25;return
+  }
+  bossMade=true;w.arrived=true;w.summonAt=elapsed+summonPeriod;w.reinforce=elapsed+3;
+  addTroops(stats.count-troops.length,stats.cap);
   sound('boss')
  }
  if(elapsed+1e-7>=w.summonAt){
   const missing=commanders.filter(t=>!w.alive.has(t));
   if(missing.length){
    if(!formation(missing,true)){w.retry=elapsed+.25;return}
-   w.arrived=true;sound('boss');
-   if(w.leaders===0)waveNotice('四将来袭','击败首领可削弱石王 · 留意补召倒计时')
+   sound('boss')
   }
   do{w.summonAt+=summonPeriod}while(w.summonAt<=elapsed+1e-7)
  }
@@ -840,9 +853,9 @@ function advanceSiege(w,stats){
 function advanceWave(){
  const w=run.wave;
  if(elapsed<w.retry)return;
- if(isFinal()){advanceSiege(w,waveStats());return}
- // Remove enemies defeated in this frame before checking whether the field is clear.
+ // Release defeated units' slots before reinforcements, including the siege.
  if(en.some(e=>e.hp<=0))en=en.filter(e=>e.hp>0);
+ if(isFinal()){advanceSiege(w,waveStats());return}
  if(!w.reserve&&w.arrived&&!en.length){
   beginWave(w.number+1);return
  }
@@ -851,8 +864,7 @@ function advanceWave(){
  if(!w.arrived&&w.total-w.reserve-foot>=chiefThreshold(w)){
   if(!formation(chiefs,true)){w.retry=elapsed+.25;return}
   w.arrived=true;sound('boss');
-  waveNotice(['','','双王夹击','三将合围','四将集结'][chiefs.length]||'追风弓王降临',
-   ['','箭阵锁定后，向侧面移动','躲开突袭，留意弓王箭阵','避开三重焰落与斧王突袭','优先击败翡翠牧师，打断治疗'][chiefs.length])
+  waveNotice(w.plan.alert,w.plan.hint)
  }
  if(!w.reserve)return;
  const capacity=Math.min(group,waveStats().cap-chiefs.length);
@@ -1696,7 +1708,7 @@ function chiefHud(w,king){
   if(!a||(a.hp<=0&&elapsed-a.fell>1.35)){if(!item.hidden)item.hidden=true;continue}
   count++;
   if(item.hidden)item.hidden=false;
-  const hp=Math.max(0,a.hp/a.max),percent=Math.ceil(hp*100);
+  const hp=Math.max(0,a.hp/a.max),percent=hp>0?Math.max(1,Math.ceil(hp*100-1e-9)):0;
   if(item.percent!==percent){
    item.percent=percent;
    item.classList.toggle('fallen',!percent);
@@ -1717,7 +1729,7 @@ function hud(){
  meter('hp',100*p.hp/p.max);
  $('hp').classList.toggle('low',p.hp/p.max<.25);
  const w=run.wave;
- label('timer',isFinal()?'决战':run.endless?'∞ '+(w.number-FINAL_WAVE):'第'+w.number+'波');
+ label('timer',isFinal()?'第4波':run.endless?'∞ '+(w.number-FINAL_WAVE):'第'+w.number+'波');
  const remaining=en.length+w.reserve+(w.arrived?0:w.plan.chiefs.length);
  const info=isFinal()?(run.kingSlain?'剩余首领 '+w.alive.size:'首领 '+w.alive.size+'/'+commanders.length+' · 补召 '+Math.max(0,Math.ceil(w.summonAt-elapsed))+'秒')
   :'剩 '+remaining+' · '+(!w.arrived?'再杀 '+Math.max(0,chiefThreshold(w)-(w.total-w.reserve-en.length))+' 迎战首领':
@@ -1776,17 +1788,29 @@ function buildLabel(){return gameVersion+(stage?' · 3D':' · 需要 WebGL 2')}
 function updateStamp(){
  if(mode==='menu'&&$('buildStamp'))label('buildStamp',buildLabel())
 }
-function showConfig(){mode='config';$('overlay').innerHTML='<div class="panel configPanel"><h2>统一数值配置</h2><p>修改后从下一局开始生效。所有数据集中在 HTML 内的 CONFIG。默认时间单位为秒，距离为地图单位。</p><form id="configForm">'+Object.entries(CONFIG).filter(([group])=>group!=='mage').map(([group,values])=>'<fieldset><legend>'+LABELS[group][0]+'</legend><div class="configGrid">'+Object.entries(values).map(([key,value],i)=>'<label>'+LABELS[group][i+1]+'<input type="number" required step="any" data-group="'+group+'" data-key="'+key+'" value="'+value+'"></label>').join('')+'</div></fieldset>').join('')+'<p id="configError"></p><div class="actions"><button class="settingsBtn" type="submit">保存配置</button><button class="settingsBtn" type="button" data-reset="1">恢复默认</button><button class="settingsBtn" type="button" data-menu="1">返回首页</button></div></form></div>';$('overlay').classList.remove('hide');$('configForm').onsubmit=e=>{e.preventDefault();let next=clone(CONFIG);for(let i of e.target.querySelectorAll('input')){let v=Number(i.value);if(i.value===''||!Number.isFinite(v)||v<0||v>100000){$('configError').textContent='请输入 0 到 100000 之间的有效数值。';return;}next[i.dataset.group][i.dataset.key]=v;}let m=next.map,g=next.game,w=next.warrior,a=next.mage;if(!validGrowth(next)||m.radius<450||m.radius>3000||m.obstacleSpacing<160||m.obstacleSkipChance>1||m.stoneChance>1||m.safeCenter>=m.radius||g.maxEnemies<8||g.maxEnemies>500||next.boss.hp<=0||next.boss.speed<=0||g.spawnMinDistance<50||g.spawnMaxDistance<g.spawnMinDistance||g.spawnMaxDistance>m.radius*2||g.spawnMinDistance>=m.radius*1.5||a.skillCount<1||a.skillCount>100||!Number.isInteger(a.skillCount)||!Number.isInteger(g.maxEnemies)||Object.entries(next).some(([k,o])=>Object.entries(o).some(([key,v])=>/^(hp|crateHP|radius|attackInterval|skillCooldown|projectileSpeed|projectileLife|projectileRadius|homingTurnRate|range|areaRadius|warningTime)$/.test(key)&&v<=0))){$('configError').textContent='请检查数值范围。敌人上限至少 8 名，每波小兵数为 3 至 1500 的整数，石王生命和速度必须大于零。';return;}CONFIG=next;try{localStorage.setItem('sky-expedition-v36',JSON.stringify(CONFIG));}catch{}menu();};}
-function validGrowth(n){if(!Object.entries(DEFAULT_CONFIG).every(([k,o])=>n[k]&&Object.keys(o).every(key=>typeof n[k][key]==='number'&&Number.isFinite(n[k][key])&&n[k][key]>=0)))return false;let p=n.progression,u=n.upgrades,w=n.waves,l=n.elite,f=n.feedback,st=n.storm,b=n.warrior,sr=n.skillRules;return p.sunChance<=1&&p.baseXP>=1&&p.maxOrbs>=1&&p.maxOrbs<=1500&&p.magnetSpeed>0&&p.pickupRadius>0&&u.cooldown<1&&u.cooldownReductionCap<1&&u.critChanceCap<=1&&b.critChance<=u.critChanceCap&&b.critMultiplier>=1&&b.critMultiplier<=u.critMultiplierCap&&u.coreWeight>0&&u.utilityWeight>0&&sr.skillWeight>0&&b.arcFraction>0&&b.arcFraction<=b.arcCap&&b.arcCap<=.5&&u.arcStep<=.5&&n.endless.rateStart<=n.endless.rateMax&&n.endless.rateMax<=30&&n.endless.speedMax>=1+w.speedIncrease&&st.tickInterval>=.05&&st.minCooldown>=7&&w.archerShare+w.casterShare<=1&&w.maxEnemyShots<=200&&l.chance<=1&&l.startFraction<=1&&l.hpMultiplier>=1&&l.sizeMultiplier>=1&&l.sizeMultiplier<=2&&f.maxParticles<=90&&[sr.projectileParry,f.particles,f.sound,f.critNumbers].every(v=>v===0||v===1)&&[1,2,3,4,5].every(i=>Number.isInteger(w['count'+i])&&w['count'+i]>=3&&w['count'+i]<=1500&&w['cap'+i]>=1&&w['cap'+i]<=500&&w['hp'+i]>0&&w['damage'+i]>0)&&[1,2,3,4].every(i=>n.shockwave['chance'+i]<=1&&n.shockwave['radius'+i]>0&&n.shockwave['radius'+i]<=500&&n.shockwave['damage'+i]>0&&Number.isInteger(n.backSlash['every'+i])&&n.backSlash['every'+i]>=1&&n.criticalFollow['range'+i]>0&&n.criticalFollow['range'+i]<=3&&st['duration'+i]>=st.tickInterval&&st['duration'+i]<=5&&st['duration'+i]<st.minCooldown&&st['cooldown'+i]>=st.minCooldown&&st['range'+i]>=1&&st['range'+i]<=4);}
-function migrateConfig(old){let n=clone(DEFAULT_CONFIG);if(!old)return n;for(let [g,o] of Object.entries(n))for(let k of Object.keys(o)){let v=old[g]?.[k];if(typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100000)o[k]=v;}if(old.evolutions?.projectileParry===0||old.evolutions?.projectileParry===1)n.skillRules.projectileParry=old.evolutions.projectileParry;n.feedback.maxParticles=Math.min(90,n.feedback.maxParticles);if(old.game?.maxEnemies===85)n.game.maxEnemies=220;if(old.mage?.damage===17)n.mage.damage=24;if(old.boss?.hp===450||old.boss?.hp===1800)n.boss.hp=DEFAULT_CONFIG.boss.hp;
+function showConfig(){mode='config';$('overlay').innerHTML='<div class="panel configPanel"><h2>统一数值配置</h2><p>修改后从下一局开始生效。所有数据集中在 HTML 内的 CONFIG。默认时间单位为秒，距离为地图单位。</p><form id="configForm">'+Object.entries(CONFIG).filter(([group])=>group!=='mage').map(([group,values])=>'<fieldset><legend>'+LABELS[group][0]+'</legend><div class="configGrid">'+Object.entries(values).map(([key,value],i)=>'<label>'+LABELS[group][i+1]+'<input type="number" required step="any" data-group="'+group+'" data-key="'+key+'" value="'+value+'"></label>').join('')+'</div></fieldset>').join('')+'<p id="configError"></p><div class="actions"><button class="settingsBtn" type="submit">保存配置</button><button class="settingsBtn" type="button" data-reset="1">恢复默认</button><button class="settingsBtn" type="button" data-menu="1">返回首页</button></div></form></div>';$('overlay').classList.remove('hide');$('configForm').onsubmit=e=>{e.preventDefault();let next=clone(CONFIG);for(let i of e.target.querySelectorAll('input')){let v=Number(i.value);if(i.value===''||!Number.isFinite(v)||v<0||v>100000){$('configError').textContent='请输入 0 到 100000 之间的有效数值。';return;}next[i.dataset.group][i.dataset.key]=v;}let m=next.map,g=next.game,w=next.warrior,a=next.mage;if(!validGrowth(next)||m.radius<450||m.radius>3000||m.obstacleSpacing<160||m.obstacleSkipChance>1||m.stoneChance>1||m.safeCenter>=m.radius||g.maxEnemies<8||g.maxEnemies>500||next.boss.hp<=0||next.boss.speed<=0||g.spawnMinDistance<50||g.spawnMaxDistance<g.spawnMinDistance||g.spawnMaxDistance>m.radius*2||g.spawnMinDistance>=m.radius*1.5||a.skillCount<1||a.skillCount>100||!Number.isInteger(a.skillCount)||!Number.isInteger(g.maxEnemies)||Object.entries(next).some(([k,o])=>Object.entries(o).some(([key,v])=>/^(hp|crateHP|radius|attackInterval|skillCooldown|projectileSpeed|projectileLife|projectileRadius|homingTurnRate|range|areaRadius|warningTime)$/.test(key)&&v<=0))){$('configError').textContent='请检查数值范围。敌人上限至少 8 名，每波小兵数为 3 至 1500 的整数，石王生命和速度必须大于零。';return;}CONFIG=next;try{localStorage.setItem('sky-expedition-v41',JSON.stringify(CONFIG));}catch{}menu();};}
+function validGrowth(n){if(!Object.entries(DEFAULT_CONFIG).every(([k,o])=>n[k]&&Object.keys(o).every(key=>typeof n[k][key]==='number'&&Number.isFinite(n[k][key])&&n[k][key]>=0)))return false;let p=n.progression,u=n.upgrades,w=n.waves,l=n.elite,f=n.feedback,st=n.storm,b=n.warrior,sr=n.skillRules;return p.sunChance<=1&&p.baseXP>=1&&p.maxOrbs>=1&&p.maxOrbs<=1500&&p.magnetSpeed>0&&p.pickupRadius>0&&u.cooldown<1&&u.cooldownReductionCap<1&&u.critChanceCap<=1&&b.critChance<=u.critChanceCap&&b.critMultiplier>=1&&b.critMultiplier<=u.critMultiplierCap&&u.coreWeight>0&&u.utilityWeight>0&&sr.skillWeight>0&&b.arcFraction>0&&b.arcFraction<=b.arcCap&&b.arcCap<=.5&&u.arcStep<=.5&&n.endless.rateStart<=n.endless.rateMax&&n.endless.rateMax<=30&&n.endless.speedMax>=1+w.speedIncrease&&st.tickInterval>=.05&&st.minCooldown>=7&&w.archerShare+w.casterShare<=1&&w.maxEnemyShots<=200&&l.chance<=1&&l.startFraction<=1&&l.hpMultiplier>=1&&l.sizeMultiplier>=1&&l.sizeMultiplier<=2&&f.maxParticles<=90&&[sr.projectileParry,f.particles,f.sound,f.critNumbers].every(v=>v===0||v===1)&&[1,2,3,4].every(i=>Number.isInteger(w['count'+i])&&w['count'+i]>=3&&w['count'+i]<=1500&&w['cap'+i]>=1&&w['cap'+i]<=500&&w['hp'+i]>0&&w['damage'+i]>0)&&[1,2,3,4].every(i=>n.shockwave['chance'+i]<=1&&n.shockwave['radius'+i]>0&&n.shockwave['radius'+i]<=500&&n.shockwave['damage'+i]>0&&Number.isInteger(n.backSlash['every'+i])&&n.backSlash['every'+i]>=1&&n.criticalFollow['range'+i]>0&&n.criticalFollow['range'+i]<=Math.max(3,DEFAULT_CONFIG.criticalFollow.range4)&&st['duration'+i]>=st.tickInterval&&st['duration'+i]<=5&&st['duration'+i]<st.minCooldown&&st['cooldown'+i]>=st.minCooldown&&st['range'+i]>=1&&st['range'+i]<=4);}
+function migrateConfig(old){
+ const n=clone(DEFAULT_CONFIG);
+ if(!old)return n;
+ // V0.40 stored the siege in slot five. Map only that slot to wave four
+ // while retaining the other saved combat and audio preferences.
+ if(old.waves?.count5!==undefined){
+  old=clone(old);
+  for(const key of ['count','cap','hp','damage']){
+   old.waves[key+4]=old.waves[key+5];delete old.waves[key+5]
+  }
+  if(old.progression?.sunHeal!==undefined&&validGrowth(old))return old
+ }
+ for(let [g,o] of Object.entries(n))for(let k of Object.keys(o)){let v=old[g]?.[k];if(typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100000)o[k]=v;}if(old.evolutions?.projectileParry===0||old.evolutions?.projectileParry===1)n.skillRules.projectileParry=old.evolutions.projectileParry;n.feedback.maxParticles=Math.min(90,n.feedback.maxParticles);if(old.game?.maxEnemies===85)n.game.maxEnemies=220;if(old.mage?.damage===17)n.mage.damage=24;if(old.boss?.hp===450||old.boss?.hp===1800)n.boss.hp=DEFAULT_CONFIG.boss.hp;
  for(const [k,v] of Object.entries({speed:95,attackInterval:.85,damage:20}))if(old.boss?.[k]===v)n.boss[k]=DEFAULT_CONFIG.boss[k];
  n.game.maxEnemies=Math.max(8,n.game.maxEnemies);
  // Pre-0.35 saves used twice the current life on kill. Never halve twice.
  if(!old.waves?.count1)for(const key of ['killHeal','killHealCap','healPerSecondCap'])if(Number.isFinite(old.upgrades?.[key]))n.upgrades[key]*=.5;
  if(n.waves.bossRate===1.5)n.waves.bossRate=2;
- for(const group of ['backSlash','criticalFollow','shockwave'])n[group]=clone(DEFAULT_CONFIG[group]);
+ if(old.progression?.sunHeal===undefined)for(const group of ['backSlash','criticalFollow','shockwave'])n[group]=clone(DEFAULT_CONFIG[group]);
  if(old.upgrades?.cooldownReductionCap===.35)n.upgrades.cooldownReductionCap=.42;return validGrowth(n)?n:clone(DEFAULT_CONFIG);}
-try{let saved=JSON.parse(localStorage.getItem('sky-expedition-v36')||'null');if(saved&&validGrowth(saved))CONFIG=saved;else if(!saved){let old=JSON.parse(localStorage.getItem('sky-expedition-v35')||localStorage.getItem('sky-expedition-v34')||localStorage.getItem('sky-expedition-v33')||localStorage.getItem('sky-expedition-v09')||localStorage.getItem('sky-expedition-v08')||localStorage.getItem('sky-expedition-v06')||localStorage.getItem('sky-expedition-v05')||localStorage.getItem('sky-expedition-v04')||localStorage.getItem('sky-expedition-v03')||'null');if(old)CONFIG=migrateConfig(old);}}catch{}
+try{let saved=JSON.parse(localStorage.getItem('sky-expedition-v41')||'null');if(saved&&validGrowth(saved))CONFIG=saved;else if(!saved){let old=JSON.parse(localStorage.getItem('sky-expedition-v36')||localStorage.getItem('sky-expedition-v35')||localStorage.getItem('sky-expedition-v34')||localStorage.getItem('sky-expedition-v33')||localStorage.getItem('sky-expedition-v09')||localStorage.getItem('sky-expedition-v08')||localStorage.getItem('sky-expedition-v06')||localStorage.getItem('sky-expedition-v05')||localStorage.getItem('sky-expedition-v04')||localStorage.getItem('sky-expedition-v03')||'null');if(old)CONFIG=migrateConfig(old);}}catch{}
 function menu(){resetControls();stopEffects();$('cover').classList.remove('hide');mode='menu';syncMusic();p=undefined;$('overlay').innerHTML=initial;updateStamp();$('overlay').classList.remove('hide');for(let id of ['hud','skill','castDock'])$(id).classList.add('hide');}
 function insignia(win){
  const wing=win?
@@ -1916,7 +1940,7 @@ if(mode==='pause'&&b.dataset.stats){showRunPanel();return}if(mode==='pause'&&Obj
  try{localStorage.setItem('sky-camera-v15',String(next))}catch{}
  resize();viewDock();draw();
  return;
-}if(b.dataset.endless){continueEndless();return;}if(b.dataset.upgrade!==undefined){selectCard(Number(b.dataset.upgrade));return;}if(b.dataset.role)start(b.dataset.role);if(b.dataset.menu)menu();if(b.dataset.resume)pause();if(b.dataset.config)showConfig();if(b.dataset.reset){CONFIG=clone(DEFAULT_CONFIG);try{localStorage.setItem('sky-expedition-v36',JSON.stringify(CONFIG));}catch{}showConfig();}});
+}if(b.dataset.endless){continueEndless();return;}if(b.dataset.upgrade!==undefined){selectCard(Number(b.dataset.upgrade));return;}if(b.dataset.role)start(b.dataset.role);if(b.dataset.menu)menu();if(b.dataset.resume)pause();if(b.dataset.config)showConfig();if(b.dataset.reset){CONFIG=clone(DEFAULT_CONFIG);try{localStorage.setItem('sky-expedition-v41',JSON.stringify(CONFIG));}catch{}showConfig();}});
 function focusBattle(){
  if(mode==='play'&&canvas.focus){
   try{canvas.focus({preventScroll:true})}catch{canvas.focus()}
@@ -3786,6 +3810,9 @@ function stagePaint(){
 function chiefLayout(){
  const result=[],k=innerWidth/viewW,top=innerHeight>550?92:63;
  const bottom=innerHeight-(isFinal()?136:86);
+ // Reserve the wave announcement while the new leaders are entering.
+ const small=innerWidth<=600||innerHeight<=520;
+ const bannerTop=innerHeight*(innerHeight<=500?.26:small?.21:.17);
  const heroX=(p.x-cam.x)*k,heroY=(p.y-cam.y)*pitch*k;
  for(const type of commanders){
   const a=run.wave.roster[type];
@@ -3810,6 +3837,8 @@ function chiefLayout(){
     if(cy-h<top||cy>bottom)continue;
     const below=cy-h>ay;
     let score=(cx-ax)**2+(below?(cy-h-ay)**2+2800:(cy-head)**2);
+    if(elapsed<run.noticeUntil&&Math.abs(cx-innerWidth/2)<half+Math.min(205,innerWidth*.45)&&
+       cy>bannerTop&&cy-h<bannerTop+(small?68:92))score+=80000;
     if(score>=best)continue;
     for(const other of result){
      if(other!==mark&&other.y!==undefined&&Math.abs(other.x-cx)<(w+other.w)/2+4&&cy>other.y-other.h-5&&cy-h<other.y+5)score+=1e6;

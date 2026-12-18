@@ -23,7 +23,7 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
   assert.equal(CONFIG.upgrades.killHeal,.5);
   assert.equal(CONFIG.upgrades.killHealCap,1.5);
   assert.equal(CONFIG.upgrades.healPerSecondCap,4);
-  const old=clone(CONFIG);Object.assign(old.upgrades,{killHeal:1,killHealCap:3,healPerSecondCap:8});
+  const old=clone(CONFIG);delete old.waves.count1;Object.assign(old.upgrades,{killHeal:1,killHealCap:3,healPerSecondCap:8});
   assert.deepEqual(migrateConfig(old).upgrades,CONFIG.upgrades);
   start('warrior');p.hp=100;
   for(let i=1;i<=3;i++){
@@ -34,34 +34,46 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
   assert(!availableUpgrades().some(o=>o.k==='killHeal'));
   kill(en[0]);assert.equal(p.hp,104);
   const four=['melee','archer','caster','priest'];
+  assert.equal(FINAL_WAVE,4);
+  assert(validGrowth(DEFAULT_CONFIG));
+  const legacy=clone(DEFAULT_CONFIG);
+  Object.assign(legacy.waves,{count4:288,count5:42,cap5:184,hp5:2.4,damage5:1.62});
+  legacy.warrior.damage=48;
+  const migrated=migrateConfig(legacy);
+  assert.equal(migrated.warrior.damage,48);
+  assert.deepEqual(migrated.waves,{...DEFAULT_CONFIG.waves,count4:42,cap4:184,hp4:2.4,damage4:1.62});
+  assert.equal(LABELS.waves.length,Object.keys(migrated.waves).length+1);
+  assert.equal(legacy.waves.count4,288);
   const expect=[
-   [['melee','caster'],['archer'],72],
-   [['melee','archer'],['melee','archer'],144],
-   [companies,companies,216],
-   [companies,four,288]
+   [['melee'],['melee','priest'],72],
+   [['melee','archer'],['melee','archer','priest'],144],
+   [companies,four,216]
   ];
   // Test the exact arrival kill and the new leader attacks in isolation.
-  for(let wave=1;wave<=4;wave++){
+  for(let wave=1;wave<=3;wave++){
    start('warrior');obs=[];resetCamera();beginWave(wave);
    const needed=Math.ceil(expect[wave-1][2]/3);
    for(let j=0;j<needed;j++){
     assert.equal(chiefs().length,0);kill(en[0]);advanceWave()
    }
    const rosterNow=chiefs();
-   assert.equal(rosterNow.length,wave);hud();assert(!$('chiefStrip').hidden);
+   assert.deepEqual(rosterNow.map(e=>e.type),expect[wave-1][1]);hud();assert(!$('chiefStrip').hidden);
    for(const e of rosterNow){
     assert(seen(e.x,e.y,0)&&dist(e,p)>230);
     assert(e.max>400);assert.equal($('chiefStatus-'+e.type).textContent,'100%');
     hit(e,e.max*.25);hud();assert.equal($('chiefStatus-'+e.type).textContent,'75%')
    }
    const bow=rosterNow.find(e=>e.type==='archer');
-   Object.assign(bow,{x:p.x-200,y:p.y,dir:0,cd:0});
-   leadCompany(bow,.01);assert(bow.move);assert.equal(shots.length,0);
-   leadCompany(bow,.45);assert.equal(shots.length,0);
-   bow.dir=1;leadCompany(bow,.16);
-   assert.equal(shots.length,wave>=3?7:5);
-   assert(shots.every(q=>q.royal));assert.equal(shots[Math.floor(shots.length/2)].vy,0);
    if(wave>=2){
+    assert(bow);
+    Object.assign(bow,{x:p.x-200,y:p.y,dir:0,cd:0});
+    leadCompany(bow,.01);assert(bow.move);assert.equal(shots.length,0);
+    leadCompany(bow,.45);assert.equal(shots.length,0);
+    bow.dir=1;leadCompany(bow,.16);
+    assert.equal(shots.length,wave>=3?7:5);
+    assert(shots.every(q=>q.royal));assert.equal(shots[Math.floor(shots.length/2)].vy,0);
+   }
+   {
     const axe=rosterNow.find(e=>e.type==='melee');
     Object.assign(axe,{x:R-191,y:R,cd:0,dir:0});leadCompany(axe,.01);
     assert(axe.move);p.y+=140;leadCompany(axe,.7);assert.equal(axe.x,R-191);
@@ -81,13 +93,17 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
     Object.assign(mage,{x:R-200,y:R,dir:0,cd:0});leadCompany(mage,.01);
     assert.equal(zones.length,3);assert.equal(new Set(zones.map(z=>z.t)).size,3)
    }
-   kill(bow);hud();assert.equal($('chiefStatus-archer').textContent,'击破');
-   elapsed+=1.4;hud();assert($('chief-archer').hidden);
+   const priest=rosterNow.find(e=>e.type==='priest');
+   priest.cd=0;priest.hp=priest.max*.2;
+   leadCompany(priest,.01);assert.equal(priest.prayer,priest);
+   leadCompany(priest,.7);assert(priest.hp>priest.max*.2);
+   kill(priest);hud();assert.equal($('chiefStatus-priest').textContent,'击破');
+   elapsed+=1.4;hud();assert($('chief-priest').hidden);
   }
   for(let round=0;round<4;round++){
    CONFIG.game.maxEnemies=round===1?8:220;start('warrior');
    if(round===2){p.x=R;p.y=40}
-   for(let i=0;i<4;i++){
+   for(let i=0;i<expect.length;i++){
     const [troops,bosses,total]=expect[i];
     assert.equal(run.wave.number,i+1);roster(troops,[]);
     const now=run.wave.start,units=en.slice();
@@ -111,12 +127,16 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
     advanceWave();assert.equal(run.wave.number,i+2);
     if(round!==3)assert.equal(elapsed,now)
    }
-   assert.equal(run.captainKills,10);
-   assert(isFinal());roster(companies,[]);
+   assert.equal(run.captainKills,9);
+   assert(isFinal());roster(companies,four);
+   assert.equal(en.length,Math.min(41,waveStats().cap));
+   assert.equal(run.wave.number,4);
+   assert.equal(en.filter(e=>e.type==='boss').length,1);
    const king=en.find(e=>e.type==='boss');assert(king);
    const progress=t=>{elapsed=run.wave.start+t;en=en.filter(e=>e.hp>0);advanceWave()};
-   progress(4.99);roster(companies,[]);assert.equal(kingDamage(king),26);
-   progress(5);roster(companies,four);
+   const initialGuards=chiefs();
+   progress(4.99);roster(companies,four);assert.equal(kingDamage(king),26*1.8);
+   progress(5);roster(companies,four);assert.deepEqual(chiefs(),initialGuards);
    assert.equal(kingBonus(),80);assert.equal(kingArmor(),60);
    assert.equal(kingDamage(king),26*1.8);
    const max=king.hp;hit(king,100);assert.equal(max-king.hp,40);
@@ -168,20 +188,24 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
    }else chiefs().forEach(kill);
    step(.02);assert.equal(mode,'play');
    if(!run.kingSlain)kill(king);else chiefs().forEach(kill);
-   step(.02);assert.equal(mode,'victory');assert.equal(run.captainKills,19);
-   continueEndless();assert(run.endless);assert.equal(run.wave.number,6);
+   step(.02);assert.equal(mode,'victory');assert.equal(run.captainKills,18);
+   continueEndless();assert(run.endless);assert.equal(run.wave.number,5);
    roster(companies,[]);
    assert(!en.some(e=>e.type==='boss'));
+   assert.deepEqual(run.wave.plan.chiefs,companies);
   }
   start('warrior');assert.equal(run.wave.number,1);assert.equal(run.captainKills,0);
   const spawnReal=spawn;let calls=0;
   spawn=(...a)=>++calls===3?false:spawnReal(...a);
-  beginWave(5);assert.equal(en.length,0);assert(!bossMade);
-  spawn=spawnReal;elapsed+=.3;advanceWave();roster(companies,[]);assert(bossMade);
+  beginWave(4);assert.equal(en.length,0);assert(!bossMade);
+  spawn=(...a)=>a[1]&&a[0]==='caster'?false:spawnReal(...a);
+  elapsed+=.3;advanceWave();roster([],[]);assert(!bossMade);assert.equal(en.length,0);
+  spawn=spawnReal;elapsed+=.3;advanceWave();roster(companies,four);assert(bossMade);
+  chiefs().forEach(kill);
   spawn=(...a)=>a[1]&&a[0]==='caster'?false:spawnReal(...a);
   elapsed+=5;advanceWave();roster(companies,[]);
   spawn=spawnReal;elapsed+=.3;advanceWave();roster(companies,four);
-  console.log(innerWidth,innerHeight,'immediate clear, half healing, priest, five formations, summons, cap, buffs, ten meteors, slam, victory and endless passed')
+  console.log(innerWidth,innerHeight,'immediate clear, half healing, priest, four formations, summons, cap, buffs, ten meteors, slam, victory and endless passed')
  }
  eval(src+'\n('+verify.toString()+')()')
 }

@@ -104,7 +104,7 @@ function check(touch){
   obs=[{...box,hp:1}];assert.equal(blockAt(206,160,4),obs[0]);
   // Four simultaneous casts must retain distinct plaques, even if the
   // underlying actors occupy the exact same map position.
-  start('warrior');obs=[];beginWave(4);en=[];
+  start('warrior');obs=[];beginWave(3);en=[];
   assert(formation(commanders,true));run.wave.arrived=true;
   for(const a of en)Object.assign(a,{x:p.x+65,y:p.y,castingUntil:elapsed+1});
   const marks=chiefLayout();

@@ -18,7 +18,7 @@ async function sample(w,h,scale){
  // HUD and skills without requiring a full run.
  app.removeEventListener('blur',app.leaveBattle);
  doc.querySelector('.launch').click();
- const wave=Number(new URLSearchParams(location.search).get('wave'))||(w>h?1:4);
+ const wave=Number(new URLSearchParams(location.search).get('wave'))||(w>h?1:3);
  const stats=app.waveStats;
  app.waveStats=()=>({...stats(),count:0});
  app.beginWave(wave);app.waveStats=stats;
@@ -26,13 +26,13 @@ async function sample(w,h,scale){
  for(let i=0;i<27;i++)app.step(.04);
  app.draw();
  const strip=doc.getElementById('chiefStrip'),visible=strip.querySelectorAll('.chief:not([hidden])');
- if(visible.length!==wave||strip.hidden||!doc.getElementById('overlay').classList.contains('hide'))throw Error('首领显示异常');
+ if(visible.length!==wave+1||strip.hidden||!doc.getElementById('overlay').classList.contains('hide'))throw Error('首领显示异常');
  const skill=doc.getElementById('castDock').getBoundingClientRect();
  for(const el of visible){
   const r=el.getBoundingClientRect();
   if(r.left<0||r.right>w||r.bottom>h||(r.right>skill.left&&r.bottom>skill.top))throw Error('首领血条越界或遮挡技能');
  }
- document.querySelector('output').append(w+'×'+h+' · 第'+wave+'波 · '+wave+'名首领 ✓　')
+ document.querySelector('output').append(w+'×'+h+' · 第'+wave+'波 · '+visible.length+'名首领 ✓　')
 }
 (async()=>{await sample(1280,720,.68);await sample(390,844,.9)})().catch(e=>document.querySelector('output').textContent=String(e))
 </script></html>
