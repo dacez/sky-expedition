@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.36</title><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.37</title><style>
 :root{--ivory:#fff7d9;--gold:#ffd77e;--navy:#172941;--edge:#8b5831;--pad:clamp(12px,2.6vw,40px);--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#172941;color:var(--ivory);font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -1562,7 +1562,7 @@ if(finalPractice){
 }
 if(skillPractice){
  $('overlay').querySelector('.launch').textContent='试试三大被动';
- $('overlay').querySelector('.legend').textContent='第三波试玩 · 三项被动满级 · 黄球回血'
+ $('overlay').querySelector('.legend').textContent='第三波试玩 · 三项被动满级 · 红球回血'
 }
 const initial=$('overlay').innerHTML;
 const gameVersion=(document.title||'').split(' · ')[1]||'';
@@ -2286,10 +2286,10 @@ function sunMarks(){
   const w=elapsed-o.born,h=16+Math.sin(w*4)*2+Math.sin(Math.min(w/.35,1)*Math.PI)*18;
   ctx.save();ctx.translate(o.x,o.y-h*Math.sqrt(1-pitch*pitch)/pitch);
   ctx.scale(1,1/pitch);
-  halo(0,0,34,'#fff15af0','#ffd00000');
-  circle(0,0,13,'#ffd32d','#884c0b',2.6);circle(0,0,11,null,'#ffffb0',2.5);
-  shape([-3,-8,3,-8,3,-3,8,-3,8,3,3,3,3,8,-3,8,-3,3,-8,3,-8,-3,-3,-3],'#fffef2','#ee9417',1);
-  ctx.rotate(w*2);shape([14,-1,19,-2,20,-7,21,-2,26,-1,21,0,20,5,19,0],'#fffac5');
+  halo(0,0,34,'#ff4468ec','#ff173a00');
+  circle(0,0,13,'#ed1236','#710729',2.6);circle(0,0,11,null,'#ffe3e9',2.5);
+  shape([-3,-8,3,-8,3,-3,8,-3,8,3,3,3,3,8,-3,8,-3,3,-8,3,-8,-3,-3,-3],'#ffffff','#b20325',1);
+  ctx.rotate(w*2);shape([14,-1,19,-2,20,-7,21,-2,26,-1,21,0,20,5,19,0],'#fff6fa');
   ctx.restore()
  }
  const pulse=run.sunPulse;
@@ -2298,9 +2298,9 @@ function sunMarks(){
  if(f>=1)return;
  ctx.save();ctx.globalAlpha=Math.min(1,2*(1-f));
  const k=Math.max(.4,innerWidth/viewW);
- circle(p.x,p.y,23+44*f,null,'#fff080',3*(1-f));
+ circle(p.x,p.y,23+44*f,null,'#ff6b85',3*(1-f));
  ctx.translate(p.x+32,p.y-64-58*f);ctx.scale(1/k,1/(k*pitch));
- ctx.lineWidth=3;ctx.strokeStyle='#61421b';ctx.fillStyle='#fff088';ctx.font='900 17px system-ui';
+ ctx.lineWidth=3;ctx.strokeStyle='#710729';ctx.fillStyle='#ffb5c2';ctx.font='900 17px system-ui';
  const text='+'+num(pulse.hp);ctx.strokeText(text,0,0);ctx.fillText(text,0,0);ctx.restore()
 }
 function rupture(f){
@@ -3435,7 +3435,7 @@ function stagePaint(){
    circle(a.x,a.y,a.r*1.82,null,a===p?'#7effff':a.captain?captains[a.type].color:a.raging?'#ff6337':'#ffdc71',2.18)
   }
  }
- for(const o of run.suns)if(seen(o.x,o.y,40))halo(o.x,o.y,32,'#fff88abf','#ffa30000');
+ for(const o of run.suns)if(seen(o.x,o.y,40))halo(o.x,o.y,32,'#ff3352ba','#e3053300');
  for(const o of orbs)if(seen(o.x,o.y,24))halo(o.x,o.y,15,'#2bffe498','#14deb100');
  stormCue=null;
  for(const a of en)if(a.type==='boss'&&seen(a.x,a.y,128)){

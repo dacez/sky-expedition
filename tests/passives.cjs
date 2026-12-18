@@ -18,6 +18,15 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
    const o={x:p.x+dx,y:p.y+dy,r:15,hp,max:hp,type:'melee'};en.push(o);return o
   };
   reset();
+  // Inspect the pickup on the actual drawing path for both viewports.
+  const fills=[];
+  Object.assign(ctx,{save:noop,restore:noop,translate:noop,scale:noop,rotate:noop,
+   beginPath:noop,arc:noop,moveTo:noop,lineTo:noop,closePath:noop,stroke:noop,
+   createRadialGradient:()=>({addColorStop:noop}),fill(){fills.push(this.fillStyle)}});
+  cam={x:p.x-viewW/2,y:p.y-viewH/2};
+  run.suns.push({x:p.x,y:p.y,born:0});sunMarks();
+  assert(fills.includes('#ed1236')&&fills.includes('#ffffff'),'red health orb with white plus');
+  run.suns=[];
   const saved=clone(CONFIG);saved.upgrades.killHeal=.5;
   assert.equal(migrateConfig(saved).upgrades.killHeal,.5);
   const c=CONFIG.progression;c.sunChance=1;
@@ -57,7 +66,7 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
   run.skills.follow=4;applyCut(runStats(),0,135,.6,null,skillValues('follow'));
   assert.equal(run.swords.length,6);
   beginWave(2);assert(!run.swords.length&&!run.blasts.length);
-  console.log(innerWidth,innerHeight,'XP, gold drops, health cap, chain depth, spin, crit, piercing, walls and reset passed')
+  console.log(innerWidth,innerHeight,'XP, red drops, health cap, chain depth, spin, crit, piercing, walls and reset passed')
  }
  eval(src+'\n('+verify.toString()+')()')
 }
