@@ -68,7 +68,13 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
     leadCompany(axe,.2);assert(axe.x>R-191&&axe.x<R);
     leadCompany(axe,.12);assert.equal(axe.x,R);assert.equal(axe.y,R);
     assert.equal(zones.length,1);assert(zones[0].slam);
-    kill(axe);assert.equal(zones.length,0);p.y=R;
+    zones=[];p.y=R;
+    Object.assign(axe,{x:R-191,y:R,cd:0,windup:0,dir:0});leadCompany(axe,.01);
+    for(let j=0;j<25;j++)leadCompany(axe,.04);
+    assert(Math.abs(dist(axe,p)-70)<.01);
+    assert.equal(zones.length,1);assert.equal(zones[0].x,R);assert.equal(zones[0].y,R);
+    assert.equal(zones[0].r,99);assert.equal(zones[0].max,.32);
+    kill(axe);assert.equal(zones.length,0);
    }
    if(wave>=3){
     const mage=rosterNow.find(e=>e.type==='caster');

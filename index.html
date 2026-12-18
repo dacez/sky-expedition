@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.39</title><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.40</title><style>
 :root{--ivory:#fff7d9;--gold:#ffd77e;--navy:#172941;--edge:#8b5831;--pad:clamp(12px,2.6vw,40px);--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#172941;color:var(--ivory);font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -743,6 +743,8 @@ function runStats(){let b=CONFIG.warrior,u=run.b,st=CONFIG.storm,v=skillValues('
 function proc(k){run.procs[k]=(run.procs[k]||0)+1;}
 const FINAL_WAVE=5,companies=['melee','archer','caster'];
 const commanders=[...companies,'priest'];
+// Scale only the artwork. Movement, hit tests and telegraphs stay in world units.
+const troopScale=a=>a.preview||a.type==='boss'?1:a.captain?1.18:a.elite?.9:.82;
 const captains={
  melee:{name:'裂地斧王',color:'#ffb175',hp:4.6},
  archer:{name:'追风弓王',color:'#ffdb79',hp:4.2},
@@ -938,12 +940,18 @@ function chargeAttack(e,dt){
   if(!archerVolley(e,CONFIG.archer)){e.move=null;e.cd=.35;return}
   e.cd=e.hp<e.max*.5?1.38:1.95
  }else{
+  // Stop short if the target is still occupied at launch. This only
+  // affects the axe wielder's footing, never the warned impact location.
   const t=Math.min(1,-move.time/.22);
-  const x=move.x+(move.end.x-move.x)*t,y=move.y+(move.end.y-move.y)*t;
+  if(move.travel===undefined){
+   const reach=Math.max(0,70-dist(p,move.end));
+   move.travel=1-Math.min(.9,reach/Math.max(1,dist(move,move.end)))
+  }
+  const x=move.x+(move.end.x-move.x)*t*move.travel,y=move.y+(move.end.y-move.y)*t*move.travel;
   if(!bossLane(e,{x,y},e.r)){e.move=null;e.cd=.5;return}
   e.x=x;e.y=y;e.route=null;
   if(t<1)return;
-  warning(e,e.x,e.y,99,.32,e.damage,true);
+  warning(e,move.end.x,move.end.y,99,.32,e.damage,true);
   e.windup=elapsed+.32;e.cd=2.55
  }
  e.move=null
@@ -958,7 +966,7 @@ function leadCompany(e,dt){
   e.move={time:.76,dir:e.dir,x:e.x,y:e.y,end:{x:p.x,y:p.y}};
   sound('sweep');return
  }
- if(!sight||d>(melee?e.r+p.r+12:c.idealRange)){
+ if(!sight||d>(melee&&e.cd>0?70:melee?e.r+p.r+12:c.idealRange)){
   pursue(e,dt);
   if(!sight)return
  }
@@ -2644,7 +2652,12 @@ function minimap(){
  c.fillStyle='#a8fee129';c.strokeStyle='#ffe9bf9c';c.lineWidth=2;
  c.fillRect(cam.x*k,cam.y*k,viewW*k,viewH*k);c.strokeRect(cam.x*k,cam.y*k,viewW*k,viewH*k);
  for(const o of obs){c.fillStyle=o.stone?'#a6c3b8':'#dab274';c.fillRect(o.x*k,o.y*k,o.w*k,o.h*k)}
- for(const e of en)dot(e.x*k,e.y*k,e.type==='boss'?12:e.captain?9:e.elite?7:4.7,e.type==='boss'?'#ffcd45':e.captain?captains[e.type].color:'#ff7176');
+ for(const e of en)if(!e.captain&&e.type!=='boss')dot(e.x*k,e.y*k,e.elite?6:4,'#ff7176');
+ for(const e of en)if(e.captain||e.type==='boss'){
+  const r=e.captain?10:13;
+  dot(e.x*k,e.y*k,r+3,'#251331');dot(e.x*k,e.y*k,r,e.captain?captains[e.type].color:'#ff7536');
+  dot(e.x*k,e.y*k,r*.47,'#fffadc')
+ }
  dot(p.x*k,p.y*k,12,'#153049');dot(p.x*k,p.y*k,9,'#fff5cf');dot(p.x*k,p.y*k,6,'#12e4fc');
  c.restore();
 }
@@ -2663,6 +2676,7 @@ function makeStage(){
  layout(location=5) in vec3 offset;
  layout(location=6) in vec4 color;
  uniform vec4 camera;
+ uniform float cssUnit;
  uniform vec2 tilt;
  uniform highp int pass;
  layout(location=7) in vec3 paint;out vec3 tex;out vec3 local;out vec3 N;
@@ -2672,16 +2686,27 @@ function makeStage(){
    vec3 w=mat3(A,B,C)*pos+offset;
    elevation=w.z;tex=paint;local=pos;
    N=pass==0?vec3(0.):normalize(A*(normal.x/dot(A,A))+B*(normal.y/dot(B,B))+C*(normal.z/dot(C,C)));
-   albedo=color; if(color.w>=4.)albedo.w-=4.;
+   bool leader=color.w>12.,king=color.w>6.&&!leader;
+   bool hero=color.w>=4.&&color.w<=6.,troop=color.w< -4.;
+   albedo=color;
+   albedo.w-=leader?16.:king?8.:hero?4.:troop?-8.:0.;
    if(pass==0){w.xy+=vec2(.40,.47)*w.z;w.z=0.;}
    vec2 screen=vec2(w.x,w.y*tilt.x-w.z*tilt.y);
    if(pass==1){
     vec2 dn=vec2(N.x,N.y*tilt.x-N.z*tilt.y);
     vec2 dr=vec2(w.x-offset.x,(w.y-offset.y)*tilt.x-(w.z-offset.z)*tilt.y);
-    screen+=(color.w>=4.?1.03:.62)*normalize(dn+dr*.15+vec2(.00001));
+    float weight=leader?clamp(2.0*cssUnit,1.6,5.):king?1.65*cssUnit:hero?1.03:.62;
+    screen+=weight*normalize(dn+dr*.15+vec2(.00001));
+    if(leader||king)albedo.rgb=leader?vec3(1.,.89,.47):vec3(1.,.59,.21);
+    else albedo.rgb=vec3(.145,.083,.115);
    }
    vec2 v=(screen-camera.xy)*camera.zw;
-   gl_Position=vec4(v.x-1.,1.-v.y,-((w.y-camera.y/tilt.x)*tilt.y+w.z*tilt.x)/12000.-(color.w>=4.?.23:0.),1.);
+   // The captain contour sits above the rank and file, but below its own
+   // model. The player stays in front of both. Keep normal depth within bands.
+   float depth=-((w.y-camera.y/tilt.x)*tilt.y+w.z*tilt.x)/12000.;
+   if(pass==1)depth=leader?-.107:king?-.045:.999;
+   else depth-=hero?.23:leader?.14:king?.079:0.;
+   gl_Position=vec4(v.x-1.,1.-v.y,depth,1.);
  }`;
  const fragment=`#version 300 es
  precision highp float;
@@ -2703,7 +2728,7 @@ function makeStage(){
   return sqrt(b)-sqrt(a);
  }
  void main(){
-  if(pass==1){pixel=vec4(.145,.083,.115,1.);return;}
+  if(pass==1){pixel=vec4(albedo.rgb,1.);return;}
   if(pass==0){pixel=vec4(.035,.095,.084,.38);return;}
   vec3 n=normalize(N),v=vec3(0.,tilt.y,tilt.x),l=normalize(vec3(-.48,-.28,.86));
   float d=dot(n,l),f=clamp(dot(n,v),0.,1.),h=dot(n,normalize(l+v));
@@ -2746,6 +2771,7 @@ function makeStage(){
  gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));
  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
+ const cssLoc=gl.getUniformLocation(program,'cssUnit');
  const camLoc=gl.getUniformLocation(program,'camera'),tiltLoc=gl.getUniformLocation(program,'tilt'),passLoc=gl.getUniformLocation(program,'pass');
  const models=[],states=new WeakMap();
  const norm=([x,y,z])=>{const d=Math.hypot(x,y,z)||1;return [x/d,y/d,z/d]};
@@ -2834,7 +2860,7 @@ function makeStage(){
  const disk=primitive(10,rounded),point=primitive(7,[[-1,0],[-1,1],[1,0]]);
  const spike=primitive(4,[[-1,0],[-.59,1],[1,0]],0,true);
  const ink=0x15142c,gold=0xffb62e,light=0xffdf81,steel=0xb1d3f1,blue=0x184ba2,red=0xec273d,cyan=0x46faff;
- let compactTroop=false,ca,sa;
+ let compactTroop=false,actorBand=0,ca,sa;
  let X,Y,Z,S,U,V,heroLayer=false,figure=false,tiltHead=0;
  function place(x,y,z,dir=1.5707963,size=1){X=x;Y=y;Z=z;S=size;U=Math.sin(dir)*size;V=Math.cos(dir)*size}
  function emit(m,x,y,z,a,b,c,d,e,f,g,h,i,col,shine){
@@ -2858,7 +2884,7 @@ function makeStage(){
    t[j+10]=Y+y*U-x*V-(z-6)*S*shear;
   }else t[j+10]=Y+y*U-x*V;
   t[j+9]=X+x*U+y*V;t[j+11]=Z+z*S;
-  t[j+12]=(col>>16)/255;t[j+13]=(col>>8&255)/255;t[j+14]=(col&255)/255;t[j+15]=shine+(heroLayer?4:0);
+  t[j+12]=(col>>16)/255;t[j+13]=(col>>8&255)/255;t[j+14]=(col&255)/255;t[j+15]=shine+(heroLayer?4:actorBand);
  }
  function obj(m,x,y,z,w,d,h,col,shine=.08,yaw=0){
   const u=Math.cos(yaw),v=Math.sin(yaw);
@@ -2870,8 +2896,8 @@ function makeStage(){
   emit(m,x+a/2,y+b/2,z+c/2,w*u,w*v,0,-c*v/len*depth,c*u/len*depth,q/len*depth,a/2,b/2,c/2,col,shine)
  }
  function orb(x,y,z,r,c,s=.08){obj(ball,x,y,z,r,r,r,c,s)}
- function crown(z,size=1){
-  obj(disk,0,0,z,11*size,11*size,2*size,gold,.8);obj(ball,0,0,z+1,9*size,9*size,4*size,0x871b38,.41);
+ function crown(z,size=1,stone=0x871b38){
+  obj(disk,0,0,z,11*size,11*size,2*size,gold,.8);obj(ball,0,0,z+1,9*size,9*size,4*size,stone,.41);
   for(let j=0;j<5;j++){
    let a=j*TAU/5,x=Math.sin(a)*10*size,y=Math.cos(a)*10*size;
    rod(spike,x,y,z,x*1.3,y*1.3,z+(j?10:15)*size,4*size,gold,.9);
@@ -3172,18 +3198,23 @@ function makeStage(){
   const face=z+30;
   tiltHead=face;
   if(ranged){
-   obj(hood,0,-2,face,15,14,15,0xf37511,.12);
+   obj(hood,0,-2,face,15,14,15,a.captain?0x12527b:0xf37511,.12);
    obj(pebble,0,6,face-1,13.4,10.3,12.9,brass,.4);
    obj(pebble,0,7,face-1,12.75,10.4,12.1,0x51281c);
-   obj(hood,0,-1,face+4,14.5,14.5,12.5,0xe66524,.18);
+   obj(hood,0,-1,face+4,14.5,14.5,12.5,a.captain?0x19639b:0xe66524,.18);
    for(let i of [-1,1])rod(disk,i*12.5,7,face+2,i*1,14,face+10,1.14,light,.33);
-   obj(quill,-3,-3,face+15,1.08,.91,1.12,0x15704a,.18,-.56);
-   obj(quill,-3,-4,face+16,1.02,.87,1.2,0x5cc02b,.12,-.83);
+   obj(quill,-3,-3,face+15,1.08,.91,1.12,a.captain?0xffc336:0x15704a,.18,-.56);
+   obj(quill,-3,-4,face+16,1.02,.87,1.2,a.captain?0xffede0:0x5cc02b,.12,-.83);
    rod(point,-4,-5,face+17,-23,-20,face+26,.99,0xd7ed5a);
    obj(gem,-5,-5,face+17,3,3,3.5,0xffc345,.5)
   }else{
    obj(lod?pebble:ball,0,-1,face,14,12,13,green);
-   obj(turban,0,-1,face+5,15,14,10,0xc5202c,.12);
+   obj(turban,0,-1,face+5,15,14,10,a.captain?0x452942:0xc5202c,.12);
+   if(a.captain)for(const s of [-1,1]){
+    rod(disk,12*s,1,face+7,17*s,1,face+9,5.1,gold,.76);
+    rod(pebble,15*s,1,face+8,23*s,0,face+11,4.2,0xffe2b0,.26);
+    rod(point,21*s,0,face+10,24*s,-3,face+23,3.8,0xfff6db,.41);
+   }
    if(!lod){
     for(let i of [-1,1])rod(pebble,0,5,face+14,13*i,2,face+12,1.2,0xe43334);
     obj(gem,0,11,face+9,3,2.2,3.4,gold,.47);
@@ -3277,8 +3308,8 @@ function makeStage(){
   rod(pebble,-3.6,16.3,z+20,3.6,16.3,z+20,.88,0x441825);
 
   obj(brim,0,-2,z+34,1.23,1.25,1.24,0xffbb4f,.48);
-  obj(brim,0,-2,z+34.9,1.16,1.19,1.27,0x552588,.19);
-  obj(hatFold,0,-2,z+35,15,14,23,0x623299,.15);
+  obj(brim,0,-2,z+34.9,1.16,1.19,1.27,a.captain?0xa02b72:0x552588,.19);
+  obj(hatFold,0,-2,z+35,15,14,23,a.captain?0xb52f75:0x623299,.15);
   obj(circlet,0,-2,z+38,14.1,13,15,0xffb747,.48);
   emit(lunar,1,12,z+44,-.76,0,0,0,-.19,.79,0,1,.21,0xffcf55,1.68);
   obj(gem,-23,-8,z+48,2,2,3,gold,.7);
@@ -3426,15 +3457,17 @@ function makeStage(){
  function enemy(a,stride,lod,now=elapsed){
   const t=a.type,king=t==='boss',mage=t==='caster'||t==='priest',arch=t==='archer';
   const factor=a.preview?(king?.84:1.03):king?1.29:mage?1.41:arch?1.36:1.29;
-  place(a.x,a.y,0,a.dir,a.r/17*factor*(a.captain?1.18:1));
+  place(a.x,a.y,0,a.dir,a.r/17*factor*troopScale(a));
   const z=mage?8+2.5*Math.sin(4*now+a.x):Math.abs(stride)*2.9;
   if(king)stoneKing(a,stride,z,now);
   else if(t==='priest')grovePriest(a,stride,lod,z,now);
   else if(mage)spellweaver(a,stride,lod,z,now);
   else armsman(a,stride,lod,z,now,arch);
   tiltHead=0;
-  if(t==='priest')crown(z+43,.84);
-  else if(a.captain||a.elite)crown(z+(mage?54:arch?48:43),a.captain?1:.65)
+  if(a.captain)crown(z+(t==='priest'?45:mage?57:arch?47:43),.78,
+   t==='priest'?0x07a482:mage?0xa53b91:arch?0x1c72ad:0xa12932);
+  else if(a.elite)obj(gem,0,0,z+(mage?56:arch?48:46),4.6,4.6,6.3,0xff8535,2);
+  else if(t==='priest')crown(z+43,.84)
  }
  const lind=primitive(8,[[-1,0],[-.99,.84],[-.66,1],[.59,1],[.99,.87],[1,0]],0);
  const ivyLeaf=panel(3,3,(u,v)=>[(u-.5)*Math.sin(v*pi)*2.2,v*1.5,Math.sin(pi*v)*.68+Math.abs(u-.5)*.22-v*v*.6]);
@@ -3589,7 +3622,9 @@ function makeStage(){
    if(a===p){heroLayer=true;knight(a,walk,stride);heroLayer=false}
    else{
     compactTroop=crowded&&!a.elite&&!a.captain&&a.type!=='boss';
-    enemy(a,stride,lod);compactTroop=false
+    // Encode layer in the existing material slot, retaining instanced draws.
+    actorBand=a.captain?16:a.type==='boss'?8:-8;
+    enemy(a,stride,lod);compactTroop=false;actorBand=0
    }
   }
   distant.length=nearbyActors.length=0;
@@ -3616,6 +3651,7 @@ function makeStage(){
   }
   build();
   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.uniform1f(cssLoc,viewW/Math.max(1,innerWidth));
   gl.uniform4f(camLoc,cam.x,cam.y*pitch,2/viewW,2/(viewH*pitch));
   gl.uniform2f(tiltLoc,pitch,Math.sqrt(1-pitch*pitch));
   for(const m of models)if(m.count){
@@ -3628,7 +3664,7 @@ function makeStage(){
    }else gl.bufferSubData(gl.ARRAY_BUFFER,first*64,m.data,first*16,(m.count-first)*16)
   }
   for(let pass=0;pass<3;pass++){
-   if(pass==2)gl.enable(gl.DEPTH_TEST);else gl.disable(gl.DEPTH_TEST);
+   if(pass!==0)gl.enable(gl.DEPTH_TEST);else gl.disable(gl.DEPTH_TEST);
    gl.uniform1i(passLoc,pass);
    for(const m of models)if(m.count){
     const count=pass===2||fitting?m.count:pass===0?m.shadow:m.full;
@@ -3720,11 +3756,11 @@ function stagePaint(){
    if(!o.stone&&o.hp<CONFIG.map.crateHP)bar(o.x+o.w/2,o.y-36,o.w,o.hp/CONFIG.map.crateHP,'#ffaf44');
  }
  for(const a of [...en,p])if(seen(a.x,a.y,125)){
-  groundShadow(a.x,a.y,a.r*1.62);
+  groundShadow(a.x,a.y,a.r*1.62*(a===p?1:troopScale(a)));
   if(a.captain)chiefMark(a);
-  if(a===p||a.elite||a.captain||a.raging){
+  if(a===p||a.captain||a.raging){
    circle(a.x,a.y,a.r*1.82,'#7df4ed22','#176e7b91',4.8);
-   circle(a.x,a.y,a.r*1.82,null,a===p?'#7effff':a.captain?captains[a.type].color:a.raging?'#ff6337':'#ffdc71',2.18)
+   circle(a.x,a.y,a.r*1.82,null,a===p?'#7effff':a.captain?captains[a.type].color:'#ff6337',2.18)
   }
  }
  for(const o of run.suns)if(seen(o.x,o.y,40))halo(o.x,o.y,32,'#ff3352ba','#e3053300');
@@ -3741,23 +3777,84 @@ function stagePaint(){
  stage.render();
  if(p.storm)tempest(stormCue,true);
  for(const a of en)if(a.captain||a.type==='boss')prayerEffect(a);
- for(const a of en)if(seen(a.x,a.y,110)&&(a.elite||a.captain||a.hp<a.max||a.type==='boss')){
-  const lift=((a.type==='boss'?3.05:(a.type==='caster'||a.type==='priest')?3.84:2.94)+Math.sqrt(1-pitch*pitch)*2.9)/pitch;
-  if(a.captain){
-   const mark=captains[a.type],y=a.y-a.r*(lift*1.18+.92);
-   const k=Math.max(.38,innerWidth/viewW);
-   ctx.save();ctx.translate(a.x,y);ctx.scale(1/k,1/(pitch*k));
-   const casting=a.move||a.prayer||a.windup>elapsed||a.castingUntil>elapsed;
-   rect(-40,-20,80,27,6,'#0b142de0');
-   bar(0,-1,74,a.hp/a.max,mark.color,5);
-   ctx.textAlign='center';ctx.font='bold 12px system-ui';ctx.lineWidth=3;ctx.strokeStyle='#12182e';ctx.fillStyle=mark.color;
-   const skill=a.type==='caster'&&isFinal()?'双重焰落':
-    a.type==='melee'&&!a.move?'裂地重击':chiefSkills[a.type];
-   const title=casting?skill:mark.name;
-   if(casting)ctx.fillStyle='#fff3ae';
-   ctx.strokeText(title,0,-5);ctx.fillText(title,0,-5);ctx.restore()
-  }else bar(a.x,a.y-a.r*(lift+(a.elite?.6:0)),a.r*2,a.hp/a.max,'#ff5168',5);
+ for(const a of en)if(!a.captain&&seen(a.x,a.y,110)&&(a.elite||a.hp<a.max||a.type==='boss')){
+  const lift=((a.type==='boss'?3.05:a.type==='caster'?3.84:2.94)+Math.sqrt(1-pitch*pitch)*2.9)/pitch;
+  bar(a.x,a.y-a.r*(lift*troopScale(a)+(a.elite?.6:0)),a.r*2,a.hp/a.max,'#ff5168',5)
  }
+}
+// Rank, name and current action remain distinct. Keep all labels in CSS pixels.
+function chiefLayout(){
+ const result=[],k=innerWidth/viewW,top=innerHeight>550?92:63;
+ const bottom=innerHeight-(isFinal()?136:86);
+ const heroX=(p.x-cam.x)*k,heroY=(p.y-cam.y)*pitch*k;
+ for(const type of commanders){
+  const a=run.wave.roster[type];
+  if(!a||a.hp<=0)continue;
+  const lift=(type==='caster'?4.15:type==='priest'?3.65:3.14)+Math.sqrt(1-pitch*pitch)*2.9;
+  const ax=(a.x-cam.x)*k,ay=(a.y-cam.y)*k*pitch,head=ay-a.r*lift*1.18*k;
+  if(ax< -24||ax>innerWidth+24||ay<0||head>innerHeight)continue;
+  const casting=a.move||a.prayer||a.windup>elapsed||a.castingUntil>elapsed;
+  const action=!casting?'':type==='caster'&&isFinal()?'双重焰落':
+   type==='melee'&&!a.move?'裂地重击':chiefSkills[type];
+  result.push({a,ax,ay,head,action,w:type==='caster'?94:82,h:action?40:26})
+ }
+ for(const mark of result){
+  const {w,h,ax,head,ay}=mark;
+  const half=w/2,margin=half+4;
+  const base=clamp(head-9,top+h,bottom);
+  let best=Infinity;
+  for(const dx of [0,-1,1,-2,2]){
+   const cx=clamp(ax+dx*(w+7),margin,innerWidth-margin);
+   for(let row=-1;row<11;row++){
+    const cy=row===-1?ay+h+15:base+Math.ceil(row/2)*(row%2?-45:45);
+    if(cy-h<top||cy>bottom)continue;
+    const below=cy-h>ay;
+    let score=(cx-ax)**2+(below?(cy-h-ay)**2+2800:(cy-head)**2);
+    if(score>=best)continue;
+    for(const other of result){
+     if(other!==mark&&other.y!==undefined&&Math.abs(other.x-cx)<(w+other.w)/2+4&&cy>other.y-other.h-5&&cy-h<other.y+5)score+=1e6;
+     if(Math.abs(cx-other.ax)<half+40*k&&cy>other.head&&cy-h<other.ay+9)score+=35000
+    }
+    if(Math.abs(cx-heroX)<half+31&&cy>heroY-54&&cy-h<heroY+14)score+=1e5;
+    if(Math.abs(cx-innerWidth/2)<half+83&&cy-h<top+25)score+=26000;
+    if(cx+half>innerWidth-110&&(cy-h<top+58||cy>innerHeight-165))score+=30000;
+    if(score<best){best=score;mark.x=cx;mark.y=cy;mark.below=below}
+   }
+   if(best<400)break
+  }
+  if(best===Infinity){mark.x=clamp(ax,margin,innerWidth-margin);mark.y=base}
+ }
+ return result
+}
+function chiefLabels(){
+ if(!run.wave.alive.size)return;
+ const marks=chiefLayout();
+ ctx.save();ctx.setTransform(canvas.width/innerWidth,0,0,canvas.height/innerHeight,0,0);
+ for(const {x,y,h,ax,ay,head,a,below} of marks){
+  const from=below?y-h:y,to=below?ay:Math.max(18,head+7);
+  if(Math.abs(x-ax)<3&&Math.abs(from-to)<19)continue;
+  ctx.beginPath();ctx.moveTo(x,from);ctx.lineTo(ax,to);
+  ctx.strokeStyle='#231834d9';ctx.lineWidth=3;ctx.stroke();
+  ctx.strokeStyle=captains[a.type].color;ctx.lineWidth=1.5;ctx.stroke()
+ }
+ for(const {a,x,y,w,h,action,ax,head,below} of marks){
+  const mark=captains[a.type],tint=mark.color;
+  ctx.save();ctx.translate(Math.round(x),Math.round(y));
+  rect(-w/2,-h,w,h,7,'#10152af2',tint);
+  ctx.textAlign='center';ctx.font='900 13px system-ui';ctx.fillStyle='#fff6df';
+  ctx.fillText(mark.name,8, -h+15);
+  ctx.save();ctx.translate(-w/2+12,11-h);
+  shape([-7,-5,-3,-2,0,-7,3,-2,7,-5,5,3,-5,3],'#ffcd52','#ad621a',.8);
+  rect(-5,4,10,1.5,1,'#ffe298');ctx.restore();
+  if(action){ctx.font='bold 11px system-ui';ctx.fillStyle='#ffe294';ctx.fillText(action,0,-11)}
+  bar(0,-7,w-10,a.hp/a.max,tint,4);
+  if(Math.abs(x-ax)<3&&(below||head>y)){
+   const tip=below?-h:0;
+   shape([-5,tip,0,tip+(below?-6:6),5,tip],tint,'#322335',.8)
+  }
+  ctx.restore()
+ }
+ ctx.restore()
 }
 // Keep the current run and any pending upgrade intact while the GPU is unavailable.
 let interrupted=null;
@@ -3789,7 +3886,7 @@ function drawScene(){if(fitting&&stage){galleryDraw();return}
  for(const z of zones)if(seen(z.x,z.y,z.r))landingMark(z);
  stagePaint();
  sunMarks();effects();swordTrails();
- danger();
+ danger();chiefLabels();
  if(p.inv>0||p.hp/p.max<.4){ const y=p.y-p.r*((4.55+Math.sqrt(1-pitch*pitch)*2.95)/pitch);
  bar(p.x,y,56,p.hp/p.max,p.hp/p.max<.25?'#ff9653':'#60ec9c',5);
  shape([p.x-5,y-8,p.x+5,y-8,p.x,y-3],'#ffdf7f','#543632',1.3);}

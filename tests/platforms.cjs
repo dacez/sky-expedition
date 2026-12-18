@@ -102,6 +102,21 @@ function check(touch){
   obs=[box];assert.equal(blockAt(206,160,4),box);
   box.hp=0;assert.equal(blockAt(206,160,4),undefined);
   obs=[{...box,hp:1}];assert.equal(blockAt(206,160,4),obs[0]);
+  // Four simultaneous casts must retain distinct plaques, even if the
+  // underlying actors occupy the exact same map position.
+  start('warrior');obs=[];beginWave(4);en=[];
+  assert(formation(commanders,true));run.wave.arrived=true;
+  for(const a of en)Object.assign(a,{x:p.x+65,y:p.y,castingUntil:elapsed+1});
+  const marks=chiefLayout();
+  assert.equal(marks.length,4);
+  for(const a of marks){
+   assert(a.action&&a.x>=a.w/2&&a.x<=innerWidth-a.w/2&&a.y>=a.h&&a.y<=innerHeight);
+   for(const b of marks)if(a!==b)assert(Math.abs(a.x-b.x)>=(a.w+b.w)/2||a.y<=b.y-b.h||b.y<=a.y-a.h)
+  }
+  const snapshot=JSON.stringify(en);
+  draw();assert(stage);assert.equal(JSON.stringify(en),snapshot);
+  assert(troopScale(en[0])>troopScale({type:'archer'})*1.4);
+  assert.equal(troopScale({type:'boss'}),1);
   console.log(innerWidth,innerHeight,'3D','passed')
  }
  eval(src+'\n('+test.toString()+')()');
