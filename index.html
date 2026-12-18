@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.38</title><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.39</title><style>
 :root{--ivory:#fff7d9;--gold:#ffd77e;--navy:#172941;--edge:#8b5831;--pad:clamp(12px,2.6vw,40px);--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#172941;color:var(--ivory);font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -430,6 +430,55 @@ body:has(#overlay:not(.hide) .fitting) #castDock{visibility:hidden}
  #waveDetail{font-size:13px}
 }
 @media(max-height:500px){#waveNotice{top:26%}#waveNotice b{font-size:19px}}
+/* Heraldry and individual gauges sit outside the skill controls. */
+#chiefStrip{position:absolute;left:50%;transform:translateX(-50%);bottom:max(4%,calc(env(safe-area-inset-bottom) + 12px));width:min(64%,676px);pointer-events:none}
+#chiefStrip:not([hidden]){display:flex;align-items:center;justify-content:center;gap:6px}
+#chiefStrip.royal{bottom:calc(max(4%,env(safe-area-inset-bottom)) + 58px)}
+@media(min-width:941px){
+ #chiefStrip.royal{bottom:max(10px,env(safe-area-inset-bottom))}
+ #chiefStrip.royal:not([hidden])+#bossbar{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px)}
+}
+.chief{position:relative;flex:1 1 0;max-width:204px;min-width:0;color:#ffedc2;padding:5px 9px 7px 42px;border:1px solid #eed49a;border-radius:22px 8px 8px 22px;background:linear-gradient(120deg,#394464f2,#172138f7 56%,#202740ef);box-shadow:0 0 0 2px #1b162a,0 4px 9px #11192b66;animation:hallIn .25s ease-out}
+.chief svg{position:absolute;left:2px;top:50%;transform:translateY(-50%);width:35px;height:35px;color:var(--tint);background:radial-gradient(#405471,#111934);border:1px solid var(--tint);border-radius:50%;padding:4px}
+.chief b{display:flex;justify-content:space-between;align-items:center;font:900 14px/18px var(--serif);color:#fff1cd;letter-spacing:0}
+.chief em{font:800 12px/16px system-ui;color:var(--tint)}
+.chief i{display:block;margin-top:3px;border-radius:3px;height:6px;background:#090e20;box-shadow:0 0 0 1px #070817;overflow:hidden}
+.chief u{display:block;height:100%;background:linear-gradient(#fff7,transparent 60%,#0003),var(--tint);transition:width .13s linear}
+.chief.fallen{opacity:.78;filter:saturate(.42)}
+@keyframes hallIn{from{opacity:0;transform:translateY(7px)}}
+@media(max-width:940px){
+ #chiefStrip{width:min(66%,540px)}
+ #chiefStrip:not([hidden]){flex-wrap:wrap}
+ .chief{flex:1 0 44%;max-width:190px;padding:4px 8px 6px 35px}
+ .chief svg{width:28px;height:28px;padding:3px}
+ .chief b{font-size:12px;line-height:15px}
+ .chief em{font-size:11px;line-height:15px}
+ .chief i{height:5px}
+}
+@media(max-width:600px){
+ #chiefStrip{transform:none;left:10px;width:calc(100% - 126px);bottom:max(21px,calc(env(safe-area-inset-bottom) + 14px))}
+ #chiefStrip:not([hidden]){justify-content:flex-start}
+ #chiefStrip.royal{bottom:calc(max(7%,env(safe-area-inset-bottom)) + 44px)}
+ .chief{max-width:calc(50% - 3px)}
+ #chiefStrip:not(:has(.chief:not([hidden]) ~ .chief:not([hidden]))) .chief{max-width:180px}
+ .chief b{font-size:clamp(10px,2.9vw,12px)}
+ .chief em{font-size:10px}
+}
+@media(max-width:384px){
+ .chief{padding-left:29px;padding-right:5px}
+ .chief svg{width:23px;height:23px}
+ .chief em{display:none}
+ .chief.fallen b{font-size:0}
+ .chief.fallen em{display:block}
+}
+@media(max-height:480px) and (min-width:601px){
+ #chiefStrip{width:calc(100% - 235px)}
+ .chief{flex-basis:0;max-width:138px;padding-left:31px}
+ .chief b{font-size:11px}
+ .chief em{display:none}
+ .chief svg{width:25px;height:25px}
+ #chiefStrip.royal{bottom:56px}
+}
 </style></head><body>
 <canvas id="game" tabindex="0" aria-label="战场，使用 WASD 或方向键移动"></canvas><div id="cover"></div>
 <div id="hud" class="hide">
@@ -441,6 +490,12 @@ body:has(#overlay:not(.hide) .fitting) #castDock{visibility:hidden}
  <canvas id="radar" width="300" height="300" aria-label="小地图"></canvas><div id="combo"></div><div id="picked" role="status" class="hide"></div>
  <div id="waveInfo"></div>
  <div id="waveNotice" hidden><b id="waveTitle"></b><span id="waveDetail"></span></div>
+ <div id="chiefStrip" aria-label="首领战况" hidden>
+  <div class="chief" id="chief-melee" style="--tint:#ff995f" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M4 22 2 20 14 8 6 11 2 6 8 2 14 4 16 2 22 8 20 10 22 16 18 22 13 18 16 11Z"/></svg><b>裂地斧王<em id="chiefStatus-melee"></em></b><i><u id="chiefLife-melee"></u></i></div>
+  <div class="chief" id="chief-archer" style="--tint:#ffd775" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M3 21 8 19 10 16 8 14 16 6 17 9 22 2 15 3 17 5 7 13 5 11 3 15ZM2 4 Q19 6 20 22 L22 22 Q22 2 2 2Z"/></svg><b>追风弓王<em id="chiefStatus-archer"></em></b><i><u id="chiefLife-archer"></u></i></div>
+  <div class="chief" id="chief-caster" style="--tint:#d89aff" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 1 Q21 7 16 12 L21 8 Q25 22 12 23 Q0 22 3 11 L7 14 Q5 9 12 1Z M12 11 Q5 20 12 21 Q18 20 12 11Z"/></svg><b>烬火大法师<em id="chiefStatus-caster"></em></b><i><u id="chiefLife-caster"></u></i></div>
+  <div class="chief" id="chief-priest" style="--tint:#58f9c1" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M9 2 H15 V9 H22 V15 H15 V22 H9 V15 H2 V9 H9Z"/></svg><b>翡翠牧师<em id="chiefStatus-priest"></em></b><i><u id="chiefLife-priest"></u></i></div>
+ </div>
  <div id="bossbar" hidden><span id="kingTitle">熔岩石王</span><div><div id="bosshp"></div></div></div>
 </div>
 <div id="joy" aria-hidden="true"><div id="knob"></div></div>
@@ -690,7 +745,7 @@ const FINAL_WAVE=5,companies=['melee','archer','caster'];
 const commanders=[...companies,'priest'];
 const captains={
  melee:{name:'裂地斧王',color:'#ffb175',hp:4.6},
- archer:{name:'追风弓王',color:'#9effbf',hp:4.2},
+ archer:{name:'追风弓王',color:'#ffdb79',hp:4.2},
  caster:{name:'烬火大法师',color:'#e7b2ff',hp:3.6},
  priest:{name:'翡翠牧师',color:'#70ffb4',hp:3.35}
 };
@@ -717,12 +772,17 @@ const formations=[
  {troops:companies,chiefs:commanders,title:'四名首领 · 优先击败牧师',group:42}
 ];
 const summonPeriod=5;
+const chiefSkills={melee:'裂地突袭',archer:'穿云箭阵',caster:'三重焰落',priest:'翡翠祷言'};
+const chiefLife=[0,2,2.05,2.15,2.25];
+// Keep the King's five-second replacements killable, even with all four alive.
+function chiefMultiplier(wave){return isFinal()?1:chiefLife[Math.min(wave,4)]}
+function chiefThreshold(w){return Math.ceil(w.total/3)}
 function beginWave(number){
  run.blasts=[];run.swords=[];
  en=[];shots=[];zones=[];warningCD=0;bossMade=false;
  const plan=run.endless?formations[2]:formations[Math.min(number,4)-1];
  const w=run.wave={number,plan,start:elapsed,castIndex:0,leaders:0,arrived:false,retry:0,reinforce:0,
-  alive:new Set(),summonAt:elapsed+summonPeriod};
+  roster:{},alive:new Set(),summonAt:elapsed+summonPeriod};
  w.total=w.reserve=waveStats().count;
  if(isFinal())waveNotice('决战 · 熔岩石王','每 5 秒补召首领 · 牧师能治疗石王');
  else waveNotice(run.endless?'无限远征 · 第 '+(number-FINAL_WAVE)+' 波':'第 '+number+' 波',plan.title);
@@ -734,7 +794,12 @@ function formation(types,chiefs=false){
  for(const type of types){
   if(!spawn(type,chiefs,true)){en.length=start;return false}
  }
- if(chiefs)for(const type of types)run.wave.alive.add(type);
+ if(chiefs)for(let j=start;j<en.length;j++){
+  const e=en[j];
+  run.wave.roster[e.type]=e;run.wave.alive.add(e.type);
+  e.entered=elapsed;
+  if(!isFinal())e.cd=.85+(e.type==='caster'?.7:0)
+ }
  return true
 }
 function addTroops(amount,cap){
@@ -781,11 +846,11 @@ function advanceWave(){
  }
  const {troops,chiefs,group}=w.plan;
  const foot=en.length-w.alive.size;
- // The commanders join after 60% of the regular troops have been defeated.
- if(!w.arrived&&w.reserve+foot<=Math.floor(w.total*.4)){
+ if(!w.arrived&&w.total-w.reserve-foot>=chiefThreshold(w)){
   if(!formation(chiefs,true)){w.retry=elapsed+.25;return}
   w.arrived=true;sound('boss');
-  waveNotice('首领来袭',chiefs.length===4?'四名首领 · 牧师会治疗最虚弱的首领':chiefs.map(t=>captains[t].name).join(' · '))
+  waveNotice(['','','双王夹击','三将合围','四将集结'][chiefs.length]||'追风弓王降临',
+   ['','箭阵锁定后，向侧面移动','躲开突袭，留意弓王箭阵','避开三重焰落与斧王突袭','优先击败翡翠牧师，打断治疗'][chiefs.length])
  }
  if(!w.reserve)return;
  const capacity=Math.min(group,waveStats().cap-chiefs.length);
@@ -799,7 +864,7 @@ function advanceWave(){
 }
 function onLeaderDeath(e){
  const w=run.wave;
- if(e.captain){w.alive.delete(e.type);w.leaders++;run.captainKills++}
+ if(e.captain){e.fell=elapsed;w.alive.delete(e.type);w.leaders++;run.captainKills++}
  if(e.type==='boss')run.kingSlain=true;
  zones=zones.filter(z=>!z.slam||z.caster!==e);
  if(isFinal()&&run.kingSlain&&w.alive.size)
@@ -818,15 +883,16 @@ function castTroopSpell(e,c){
  warning(e,p.x+Math.cos(side)*offset,p.y+Math.sin(side)*offset,c.areaRadius,c.warningTime,e.damage);
  warningCD=gap;e.cd=c.attackInterval;sound('cast')
 }
+function fanSize(e){return isFinal()?5:e.wave>=3?7:5}
 function archerVolley(e,c){
  const room=Math.floor(CONFIG.waves.maxEnemyShots)-shots.length;
  if(room<1)return false;
- const count=Math.min(room,e.wave>=4?5:3);
+ const count=Math.min(room,fanSize(e));
  sound('arrow');
  for(let j=0;j<count;j++){
   const a=e.dir+(j-(count-1)/2)*.22,x=Math.cos(a),y=Math.sin(a);
   shots.push({x:e.x+x*e.r,y:e.y+y*e.r,vx:x*c.projectileSpeed,vy:y*c.projectileSpeed,
-   r:c.projectileRadius+1,life:c.projectileLife,enemy:true,damage:e.damage,source:captains.archer.name})
+   r:c.projectileRadius+1,life:c.projectileLife,enemy:true,damage:e.damage,source:captains.archer.name,royal:true})
  }
  return true
 }
@@ -861,11 +927,37 @@ function leadPriest(e,dt){
  }
  if(dist(e,p)>205||!clear(e,p))pursue(e,dt)
 }
+// Commanders commit to the marked direction or landing point. Steering after
+// the wind-up cannot pull a live attack onto a player who already dodged.
+function chargeAttack(e,dt){
+ const move=e.move;
+ e.dir=move.dir;
+ move.time-=dt;
+ if(move.time>0)return;
+ if(e.type==='archer'){
+  if(!archerVolley(e,CONFIG.archer)){e.move=null;e.cd=.35;return}
+  e.cd=e.hp<e.max*.5?1.38:1.95
+ }else{
+  const t=Math.min(1,-move.time/.22);
+  const x=move.x+(move.end.x-move.x)*t,y=move.y+(move.end.y-move.y)*t;
+  if(!bossLane(e,{x,y},e.r)){e.move=null;e.cd=.5;return}
+  e.x=x;e.y=y;e.route=null;
+  if(t<1)return;
+  warning(e,e.x,e.y,99,.32,e.damage,true);
+  e.windup=elapsed+.32;e.cd=2.55
+ }
+ e.move=null
+}
 function leadCompany(e,dt){
  if(e.type==='priest'){leadPriest(e,dt);return}
+ if(e.move){chargeAttack(e,dt);return}
  const c=CONFIG[e.type],d=dist(e,p),sight=clear(e,p),melee=e.type==='melee';
  e.cd-=dt;
  if(e.windup>elapsed)return;
+ if(!isFinal()&&melee&&e.cd<=0&&d<=265&&d>e.r+p.r+15&&bossLane(e,p,e.r)){
+  e.move={time:.76,dir:e.dir,x:e.x,y:e.y,end:{x:p.x,y:p.y}};
+  sound('sweep');return
+ }
  if(!sight||d>(melee?e.r+p.r+12:c.idealRange)){
   pursue(e,dt);
   if(!sight)return
@@ -876,14 +968,16 @@ function leadCompany(e,dt){
   warning(e,e.x,e.y,82+2*e.wave,.72,e.damage,true);
   e.windup=elapsed+.72;e.cd=1.8
  }else if(d<=c.range&&e.type==='archer'){
-  if(archerVolley(e,c))e.cd=2.05
+  if(!isFinal()){e.move={time:.6,dir:e.dir};sound('volley')}
+  else if(archerVolley(e,c))e.cd=2.05
  }else if(d<=c.range&&e.type==='caster'){
   sound('cast');
   const side=e.dir+Math.PI/2;
-  for(const offset of [0,110]){
-   warning(e,p.x+Math.cos(side)*offset,p.y+Math.sin(side)*offset,c.areaRadius,Math.max(1,c.warningTime)+offset*.002,e.damage)
+  for(const offset of (isFinal()?[0,110]:[0,124,-124])){
+   const delay=offset<0?.5:offset*.002;
+   warning(e,p.x+Math.cos(side)*offset,p.y+Math.sin(side)*offset,c.areaRadius,Math.max(1,c.warningTime)+delay,e.damage)
   }
-  e.cd=3.8;warningCD=Math.max(warningCD,1.6)
+  e.castingUntil=elapsed+Math.max(1,c.warningTime);e.cd=3.8;warningCD=Math.max(warningCD,1.6)
  }
 }
 function kingArmor(){return isFinal()?run.wave.alive.size*15:0}
@@ -1228,6 +1322,30 @@ function dropDemoSun(){
   if(free(x,y,15)){run.suns.push({x,y,born:0});break}
  }
 }
+// Prefer a clear approach inside the camera, separated from the other leaders.
+// At the island edge or on crowded maps the normal placement search remains available.
+function entryPoint(r){
+ const origin=rand(0,TAU),edgeX=viewW*.44,edgeY=viewH*.42;
+ let best,score=-Infinity;
+ for(let i=0;i<52;i++){
+  const a=origin+i*2.39996323,d=244+(i%5)*17;
+  const x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;
+  if(!free(x,y,r))continue;
+  let gap=390;
+  for(const other of en){
+   if(other.hp<=0)continue;
+   const sep=Math.hypot(x-other.x,y-other.y);
+   if(sep<r+other.r+5){gap=-1;break}
+   if(other.captain)gap=Math.min(gap,sep)
+  }
+  if(gap<0)continue;
+  const visible=Math.abs(x-cam.x-viewW/2)<edgeX&&Math.abs(y-76-cam.y-viewH/2)<edgeY;
+  const value=(visible?600:0)+gap+(bossLane(p,{x,y},r)?220:0);
+  if(value>score){best={x,y};score=value}
+  if(value===1210)break
+ }
+ return best
+}
 function spawn(type,captain=false,required=false,guaranteed=required){
  const w=CONFIG.waves,ec=CONFIG.elite,g=CONFIG.game,ws=waveStats(),roll=Math.random();
  type=type||(roll<w.casterShare?'caster':roll<w.casterShare+w.archerShare?'archer':'melee');
@@ -1235,8 +1353,9 @@ function spawn(type,captain=false,required=false,guaranteed=required){
  const elite=!king&&!guaranteed&&(wave-1)/(FINAL_WAVE-1)>=ec.startFraction&&Math.random()<ec.chance;
  const summoner=captain&&isFinal()&&en.find(e=>e.type==='boss'&&e.hp>0);
  const r=c.radius*(captain?1.55:elite?ec.sizeMultiplier:1);
- let x,y,ok=false;
- for(let i=0;i<(required?300:120);i++){
+ const entry=captain&&!isFinal()&&entryPoint(r);
+ let x=entry?.x,y=entry?.y,ok=!!entry;
+ for(let i=0;!ok&&i<(required?300:120);i++){
   const a=rand(0,Math.PI*2),fallback=i>=120;
   if(summoner&&i<70){
    const radius=rand(106,235);
@@ -1251,7 +1370,7 @@ function spawn(type,captain=false,required=false,guaranteed=required){
   ok=true;break
  }
  if(!ok)return false;
- const hp=c.hp*(king?1:ws.hp)*(captain?1.35*captains[type].hp*(1+.16*Math.min(wave-1,5)):elite?ec.hpMultiplier:1);
+ const hp=c.hp*(king?1:ws.hp)*(captain?chiefMultiplier(wave)*1.35*captains[type].hp*(1+.16*Math.min(wave-1,5)):elite?ec.hpMultiplier:1);
  const speed=c.speed*(king?1:ws.speed)*(captain?1.14:1);
  const damage=c.damage*(king?1:ws.damage)*(captain?1.52:elite?ec.damageMultiplier:1);
  en.push({x,y,type,elite,captain,wave,hp,max:hp,speed,damage,r,cd:type==='caster'?rand(1.3,2.6):rand(.1,1),dir:0,flash:0,special:3.5});
@@ -1559,6 +1678,27 @@ function meter(id,percent){
  const el=$(id);
  if(el.lastPercent!==percent){el.style.width=percent+'%';el.lastPercent=percent}
 }
+// One persistent gauge per class, including when the leader leaves the camera.
+function chiefHud(w,king){
+ const strip=$('chiefStrip');
+ if(!w.arrived){if(!strip.hidden)strip.hidden=true;return}
+ let count=0;
+ for(const type of commanders){
+  const a=w.roster[type],item=$('chief-'+type);
+  if(!a||(a.hp<=0&&elapsed-a.fell>1.35)){if(!item.hidden)item.hidden=true;continue}
+  count++;
+  if(item.hidden)item.hidden=false;
+  const hp=Math.max(0,a.hp/a.max),percent=Math.ceil(hp*100);
+  if(item.percent!==percent){
+   item.percent=percent;
+   item.classList.toggle('fallen',!percent);
+   label('chiefStatus-'+type,percent?percent+'%':'击破');
+   meter('chiefLife-'+type,percent)
+  }
+ }
+ if(strip.hidden!==!count)strip.hidden=!count;
+ strip.classList.toggle('royal',!!king)
+}
 function hud(){
  if(!p)return;
  $('picked').classList.toggle('hide',mode!=='play'||!(elapsed<run.pickUntil));
@@ -1572,7 +1712,8 @@ function hud(){
  label('timer',isFinal()?'决战':run.endless?'∞ '+(w.number-FINAL_WAVE):'第'+w.number+'波');
  const remaining=en.length+w.reserve+(w.arrived?0:w.plan.chiefs.length);
  const info=isFinal()?(run.kingSlain?'剩余首领 '+w.alive.size:'首领 '+w.alive.size+'/'+commanders.length+' · 补召 '+Math.max(0,Math.ceil(w.summonAt-elapsed))+'秒')
-  :'剩 '+remaining+' · 首领 '+w.leaders+'/'+w.plan.chiefs.length;
+  :'剩 '+remaining+' · '+(!w.arrived?'再杀 '+Math.max(0,chiefThreshold(w)-(w.total-w.reserve-en.length))+' 迎战首领':
+   w.alive.size?'首领存活 '+w.alive.size+'/'+w.plan.chiefs.length:'首领已击破');
  label('waveInfo',info);
  $('waveNotice').hidden=!!run.preview||elapsed>=run.noticeUntil;
  label('kills',String(kills));
@@ -1584,6 +1725,7 @@ function hud(){
  const wait=p.cd?Math.min(100,Math.round(100*p.cd/Math.max(CONFIG.storm.minCooldown,CONFIG.storm['cooldown'+run.skills.storm]*run.b.cooldown))):0;
  if(skillBtn.lastWait!==wait){skillBtn.lastWait=wait;skillBtn.style.setProperty('--wait',wait+'%')}
  const boss=bossMade&&en.find(e=>e.type==='boss');
+ chiefHud(w,boss);
  $('bossbar').hidden=!boss;
  if(boss){
   label('kingTitle',(boss.raging?'狂暴石王':'熔岩石王')+(kingArmor()?' · 增伤 '+kingBonus()+'% · 减伤 '+kingArmor()+'%':''));
@@ -2477,6 +2619,12 @@ function danger(){
   if(!s.enemy){circle(s.x,s.y,s.r,'#ffd83e','#9f6113',2);continue}
   ctx.save();ctx.translate(s.x,s.y);ctx.rotate(Math.atan2(s.vy,s.vx));
   const r=Math.max(4,s.r)*Math.max(1,Math.sqrt(distances[lens]));
+  if(s.royal){
+   shape([-7*r,0,-r,-r*.6,-r,r*.6],'#ffbc30bb');
+   shape([2.5*r,0,-2*r,-1.35*r,-r,0,-2*r,1.35*r],'#ff9815','#661c23',3);
+   shape([2*r,0,-r,-r*.7,-r,r*.7],'#fffcca');
+   ctx.restore();continue
+  }
   shape([-4*r,-.25*r,0,-.6*r,0,.6*r,-4*r,.25*r],'#bc153995');
   shape([r*1.85,0,-r*1.5,-r*1.1,-r*.8,0,-r*1.5,r*1.1],'#f5253b','#7b1535',3);
   shape([r*1.65,0,-r*1.35,-r,-r*.7,0,-r*1.35,r],'#ff2941','#ffe1c4',1.3);
@@ -3278,7 +3426,7 @@ function makeStage(){
  function enemy(a,stride,lod,now=elapsed){
   const t=a.type,king=t==='boss',mage=t==='caster'||t==='priest',arch=t==='archer';
   const factor=a.preview?(king?.84:1.03):king?1.29:mage?1.41:arch?1.36:1.29;
-  place(a.x,a.y,0,a.dir,a.r/17*factor);
+  place(a.x,a.y,0,a.dir,a.r/17*factor*(a.captain?1.18:1));
   const z=mage?8+2.5*Math.sin(4*now+a.x):Math.abs(stride)*2.9;
   if(king)stoneKing(a,stride,z,now);
   else if(t==='priest')grovePriest(a,stride,lod,z,now);
@@ -3523,6 +3671,44 @@ function prayerEffect(a){
   ctx.strokeText(value,0,0);ctx.fillText(value,0,0);ctx.restore()
  }
 }
+// World-space warnings are drawn below the models, in the same coordinates
+// as the actual attack. Avoid full-screen post processing in dense waves.
+function chiefMark(a){
+ const color=captains[a.type].color,age=elapsed-a.entered,m=a.move;
+ ctx.save();ctx.translate(a.x,a.y);
+ if(age<1.15){
+  const t=age/1.15;
+  ctx.globalAlpha=1-t*t;
+  const r=a.r*(1.7+2.1*t);
+  circle(0,0,r,null,color,4);
+  circle(0,0,r-6,null,'#fff7cb',1.7);
+  for(let j=0;j<8;j++){
+   shape([0,r+9,5,r,0,r-13,-5,r],color,'#522533',1.6);
+   ctx.rotate(TAU/8)
+  }
+  ctx.globalAlpha=1
+ }
+ if(m){
+  ctx.rotate(m.dir);
+  if(a.type==='archer'){
+   const n=fanSize(a),len=CONFIG.archer.projectileSpeed*CONFIG.archer.projectileLife+a.r;
+   ctx.rotate(-.22*(n-1)/2);
+   for(let i=0;i<n;i++){
+    const w=3+4*(1-m.time/.6);
+    shape([a.r,-2,len,-w,len,w,a.r,2],'#fd52254d','#ffc564a6',1.4);
+    shape([len,0,len-16,-6,len-16,6],'#ffbc52');
+    ctx.rotate(.22)
+   }
+  }else{
+   const d=dist(a,m.end);
+   shape([0,-22,d,-22,d,22,0,22],'#e8352e66','#ffcc82',2);
+   for(let i=30;i<d-10;i+=40)shape([i-10,-12,i+4,0,i-10,12,i-3,0],'#ffe198');
+   circle(d,0,99,'#ee332333','#ff6236',4);
+   circle(d,0,99*clamp(m.time/.76,0,1),null,'#ffe9a7',2.5)
+  }
+ }
+ ctx.restore()
+}
 function stagePaint(){
  ctx.save();
  const grad=ctx.createRadialGradient(cam.x+viewW*.5,cam.y+viewH*.48,viewW*.14,cam.x+viewW*.5,cam.y+viewH*.48,Math.hypot(viewW,viewH)*.54);
@@ -3535,6 +3721,7 @@ function stagePaint(){
  }
  for(const a of [...en,p])if(seen(a.x,a.y,125)){
   groundShadow(a.x,a.y,a.r*1.62);
+  if(a.captain)chiefMark(a);
   if(a===p||a.elite||a.captain||a.raging){
    circle(a.x,a.y,a.r*1.82,'#7df4ed22','#176e7b91',4.8);
    circle(a.x,a.y,a.r*1.82,null,a===p?'#7effff':a.captain?captains[a.type].color:a.raging?'#ff6337':'#ffdc71',2.18)
@@ -3552,19 +3739,25 @@ function stagePaint(){
   }
  }
  stage.render();
+ if(p.storm)tempest(stormCue,true);
  for(const a of en)if(a.captain||a.type==='boss')prayerEffect(a);
  for(const a of en)if(seen(a.x,a.y,110)&&(a.elite||a.captain||a.hp<a.max||a.type==='boss')){
   const lift=((a.type==='boss'?3.05:(a.type==='caster'||a.type==='priest')?3.84:2.94)+Math.sqrt(1-pitch*pitch)*2.9)/pitch;
   if(a.captain){
-   const mark=captains[a.type],y=a.y-a.r*(lift+.9);
+   const mark=captains[a.type],y=a.y-a.r*(lift*1.18+.92);
    const k=Math.max(.38,innerWidth/viewW);
    ctx.save();ctx.translate(a.x,y);ctx.scale(1/k,1/(pitch*k));
-   bar(0,0,65,a.hp/a.max,mark.color,5);
+   const casting=a.move||a.prayer||a.windup>elapsed||a.castingUntil>elapsed;
+   rect(-40,-20,80,27,6,'#0b142de0');
+   bar(0,-1,74,a.hp/a.max,mark.color,5);
    ctx.textAlign='center';ctx.font='bold 12px system-ui';ctx.lineWidth=3;ctx.strokeStyle='#12182e';ctx.fillStyle=mark.color;
-   ctx.strokeText(mark.name,0,-5);ctx.fillText(mark.name,0,-5);ctx.restore()
+   const skill=a.type==='caster'&&isFinal()?'双重焰落':
+    a.type==='melee'&&!a.move?'裂地重击':chiefSkills[a.type];
+   const title=casting?skill:mark.name;
+   if(casting)ctx.fillStyle='#fff3ae';
+   ctx.strokeText(title,0,-5);ctx.fillText(title,0,-5);ctx.restore()
   }else bar(a.x,a.y-a.r*(lift+(a.elite?.6:0)),a.r*2,a.hp/a.max,'#ff5168',5);
  }
- if(p.storm)tempest(stormCue,true);
 }
 // Keep the current run and any pending upgrade intact while the GPU is unavailable.
 let interrupted=null;

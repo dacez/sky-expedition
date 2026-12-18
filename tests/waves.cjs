@@ -40,6 +40,44 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
    [companies,companies,216],
    [companies,four,288]
   ];
+  // Test the exact arrival kill and the new leader attacks in isolation.
+  for(let wave=1;wave<=4;wave++){
+   start('warrior');obs=[];resetCamera();beginWave(wave);
+   const needed=Math.ceil(expect[wave-1][2]/3);
+   for(let j=0;j<needed;j++){
+    assert.equal(chiefs().length,0);kill(en[0]);advanceWave()
+   }
+   const rosterNow=chiefs();
+   assert.equal(rosterNow.length,wave);hud();assert(!$('chiefStrip').hidden);
+   for(const e of rosterNow){
+    assert(seen(e.x,e.y,0)&&dist(e,p)>230);
+    assert(e.max>400);assert.equal($('chiefStatus-'+e.type).textContent,'100%');
+    hit(e,e.max*.25);hud();assert.equal($('chiefStatus-'+e.type).textContent,'75%')
+   }
+   const bow=rosterNow.find(e=>e.type==='archer');
+   Object.assign(bow,{x:p.x-200,y:p.y,dir:0,cd:0});
+   leadCompany(bow,.01);assert(bow.move);assert.equal(shots.length,0);
+   leadCompany(bow,.45);assert.equal(shots.length,0);
+   bow.dir=1;leadCompany(bow,.16);
+   assert.equal(shots.length,wave>=3?7:5);
+   assert(shots.every(q=>q.royal));assert.equal(shots[Math.floor(shots.length/2)].vy,0);
+   if(wave>=2){
+    const axe=rosterNow.find(e=>e.type==='melee');
+    Object.assign(axe,{x:R-191,y:R,cd:0,dir:0});leadCompany(axe,.01);
+    assert(axe.move);p.y+=140;leadCompany(axe,.7);assert.equal(axe.x,R-191);
+    leadCompany(axe,.2);assert(axe.x>R-191&&axe.x<R);
+    leadCompany(axe,.12);assert.equal(axe.x,R);assert.equal(axe.y,R);
+    assert.equal(zones.length,1);assert(zones[0].slam);
+    kill(axe);assert.equal(zones.length,0);p.y=R;
+   }
+   if(wave>=3){
+    const mage=rosterNow.find(e=>e.type==='caster');
+    Object.assign(mage,{x:R-200,y:R,dir:0,cd:0});leadCompany(mage,.01);
+    assert.equal(zones.length,3);assert.equal(new Set(zones.map(z=>z.t)).size,3)
+   }
+   kill(bow);hud();assert.equal($('chiefStatus-archer').textContent,'击破');
+   elapsed+=1.4;hud();assert($('chief-archer').hidden);
+  }
   for(let round=0;round<4;round++){
    CONFIG.game.maxEnemies=round===1?8:220;start('warrior');
    if(round===2){p.x=R;p.y=40}
