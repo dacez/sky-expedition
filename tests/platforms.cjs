@@ -88,6 +88,20 @@ function check(touch){
   selectCard(0);events.timer();assert.equal(run.skills.back,1);
   events.overlayclick({target:{closest:()=>({dataset:{role:'warrior'}})}});
   assert.equal(mode,'play');assert.equal(run.skills.back,0);assert.equal(run.level,1);
+  // A paused scene should draw once, update on resize and resume normally.
+  pause();loop(last+16);calls.length=0;
+  for(let i=0;i<6;i++)loop(last+16);
+  assert(!calls.includes('scene'));
+  resize();loop(last+16);assert.equal(calls.filter(k=>k==='scene').length,1);
+  calls.length=0;pause();loop(last+16);assert(calls.includes('scene'));
+  // Padded wall buckets match a full scan, even across cell boundaries.
+  for(const radius of [3,17,48,65])for(let x=-10;x<W;x+=37)for(let y=0;y<H;y+=43){
+   assert.equal(blockAt(x,y,radius),obs.find(o=>blocks(x,y,radius,o)))
+  }
+  const box={x:159,y:152,w:44,h:44,hp:1};
+  obs=[box];assert.equal(blockAt(206,160,4),box);
+  box.hp=0;assert.equal(blockAt(206,160,4),undefined);
+  obs=[{...box,hp:1}];assert.equal(blockAt(206,160,4),obs[0]);
   console.log(innerWidth,innerHeight,'3D','passed')
  }
  eval(src+'\n('+test.toString()+')()');
