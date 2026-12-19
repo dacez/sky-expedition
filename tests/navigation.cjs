@@ -33,18 +33,24 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
     }
    }
    assert(obs.every(o=>o.stone&&o.hp===Infinity));
-   assert(obs.length>=8&&obs.length<=16);
-   const groups=new Map();
+   assert.equal(obs.length,8);
+   assert.deepEqual(new Set(obs.map(o=>o.kind)),new Set(['rift','scree','summit','temple']));
    for(const o of obs){
-    const pair=groups.get(o.group)||[];
-    pair.push(o);groups.set(o.group,pair);
-    assert(!blocks(R,R,CONFIG.map.safeCenter,o))
+    assert(!blocks(R,R,CONFIG.map.safeCenter,o));
+    assert(blocks(o.cx,o.cy,5,o));
+    assert(!blocks(o.x,o.y,1,o));
+    for(const f of o.faces){
+     const mid={x:(f.a.x+f.b.x)/2,y:(f.a.y+f.b.y)/2};
+     assert(o.verts.every(v=>v.x*f.x+v.y*f.y<=f.c+.001));
+     for(const r of [6,18,32]){
+      const at=d=>({x:mid.x+f.x*d,y:mid.y+f.y*d});
+      assert(!blocks(at(r+.2).x,at(r+.2).y,r,o));
+      assert(blocks(at(r-.2).x,at(r-.2).y,r,o));
+      assert(!bossLane(at(r+2),{x:o.cx,y:o.cy},r));
+     }
+    }
    }
-   for(const pair of groups.values()){
-    const [a,b]=pair;
-    assert.equal(pair.length,2);
-    assert(a.x<=b.x+b.w&&b.x<=a.x+a.w&&a.y<=b.y+b.h&&b.y<=a.y+a.h);
-   }
+   assert(bossLane({x:1024,y:800},{x:1024,y:245},32),'canyon must admit the king');
    for(const r of [15,17,26.35,32]){
     for(let j=0;j<6;j++){
      const point=rad=>{

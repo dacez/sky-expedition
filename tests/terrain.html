@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>晴空远征 · 地标与通道</title>
+<style>body{margin:0;background:#152536;color:white;font:14px system-ui}main{display:flex;gap:6px}section{overflow:hidden}iframe{transform-origin:0 0;border:0}</style>
+<main></main><output></output><script>
+async function sample(w,h,scale,index){
+ const pane=document.createElement('section'),frame=document.createElement('iframe');
+ pane.style.width=w*scale+'px';pane.style.height=h*scale+'px';
+ frame.width=w;frame.height=h;frame.style.transform='scale('+scale+')';
+ const loaded=new Promise(resolve=>frame.onload=resolve);
+ frame.src='../index.html?preview=terrain';pane.append(frame);document.querySelector('main').append(pane);await loaded;
+ const app=frame.contentWindow,doc=app.document;
+ app.requestAnimationFrame=()=>{};
+ const sites=doc.querySelectorAll('[data-site]');
+ if(sites.length!==4)throw Error('缺少地标');
+ sites[index].click();app.drawOverlook();
+ if(doc.querySelector('[data-site][aria-pressed=true]')!==sites[index]||!doc.querySelector('[data-depart]'))throw Error('地图加载失败');
+ document.querySelector('output').append(w+'×'+h+' '+sites[index].textContent+' ✓　')
+}
+(async()=>{const q=new URLSearchParams(location.search);await sample(1280,720,.71,Number(q.get('a')||0));await sample(390,844,.94,Number(q.get('b')||1))})().catch(e=>document.querySelector('output').textContent=String(e))
+</script></html>
