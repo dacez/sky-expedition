@@ -18,6 +18,20 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
   let passes=0;
   for(let roll=0;roll<20;roll++){
    map();
+   assert.equal(shore.length,12);
+   assert(shore.every(a=>inside(a.x,a.y)));
+   for(const b of banks){
+    for(const r of [15,18,32,54]){
+     const x=b.x+b.u*b.len/2,y=b.y+b.v*b.len/2;
+     assert(!inside(x+b.nx,y+b.ny));
+     const [px,py]=project(x+b.nx*50,y+b.ny*50,r);
+     assert(inside(px,py,r));
+     assert(Math.abs(Math.hypot(x-px,y-py)-r)<.03);
+     const [ax,ay]=project(b.x,b.y,r);
+     assert(inside(ax,ay,r));
+     assert(bossLane({x:px,y:py},{x:ax,y:ay},r))
+    }
+   }
    assert(obs.every(o=>o.stone&&o.hp===Infinity));
    assert(obs.length>=8&&obs.length<=16);
    const groups=new Map();
