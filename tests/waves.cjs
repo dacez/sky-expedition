@@ -181,6 +181,7 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
     e.x=p.x+(e.type==='melee'?50:180);e.y=p.y;e.cd=0;e.dir=Math.PI;
     leadCompany(e,.02)
    }
+   assert.equal(shots.length,0);const archer=chiefs().find(e=>e.type==='archer');assert(archer.move);leadCompany(archer,.46);
    assert.equal(shots.length,5);assert.equal(zones.filter(z=>z.slam).length,1);
    assert.equal(zones.filter(z=>!z.slam).length,2);
    if(round%2===0){

@@ -7,16 +7,16 @@ function capture(o,distance){
  const record=name=>(...args)=>calls.push([name,ctx.globalAlpha,...args]);
  const place=record('place'),obj=record('obj'),emit=record('emit'),rod=record('rod'),ivy=record('ivy'),rune=record('rune');
  const cube='cube',disk='disk',block='block',rock='rock',pi=Math.PI;
- const imageAt=record('image'),groundShadow=record('shadow'),CONFIG={map:{crateHP:34}};
+ const imageAt=record('image'),groundShadow=record('shadow');
  eval(src.slice(src.indexOf('function ruin(o)'),src.indexOf(' function meadow()'))+';ruin(o)');
 
  return calls
 }
-for(const [stone,w,h] of [[true,120,54],[true,84,42],[false,44,44]]){
- const o={stone,w,h,x:900,y:900,hp:34};
+for(const [group,w,h] of [[0,240,48],[0,48,120],[1,48,220],[1,104,48]]){
+ const o={group,stone:true,w,h,x:900,y:900,hp:Infinity};
  const far=capture(o,300);
  assert(far.length>0);
- if(stone)assert(far.some(c=>c[0]==='rune'));
+ assert(far.some(c=>c[0]==='rune'));
  for(const distance of [110,50,19,8])assert.deepEqual(capture(o,distance),far)
 }
 console.log('Obstacle appearance stable');
