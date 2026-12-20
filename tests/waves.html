@@ -7,7 +7,8 @@ async function sample(w,h,scale,rage){
  pane.style.width=w*scale+'px';pane.style.height=h*scale+'px';
  frame.width=w;frame.height=h;frame.style.transform='scale('+scale+')';
  const loaded=new Promise(resolve=>frame.onload=resolve);
- frame.src='../index.html?preview=final';pane.append(frame);document.querySelector('main').append(pane);await loaded;
+ const wave=location.search==='?8'?8:location.search==='?5'?5:4;
+ frame.src='../index.html?preview='+(wave===4?'final':'endless&wave='+wave)+(rage?'&hero=mage':'');pane.append(frame);document.querySelector('main').append(pane);await loaded;
  const app=frame.contentWindow,doc=app.document;
  if(!doc.getElementById('buildStamp').textContent.includes('3D'))throw Error('需要 WebGL 2');
  let seed=433;
@@ -27,7 +28,14 @@ async function sample(w,h,scale,rage){
  app.leadCompany=e=>{leaders[e.type]=e;assign(e)};
  doc.querySelector('.launch').click();
  app.hurt=()=>{};
- for(let i=0;i<190;i++)app.step(.04);
+ const timer=doc.getElementById('timer').textContent;
+ if(timer!==(wave===4?'第4波':'∞ '+wave+'波'))throw Error('实际波次 '+timer);
+ for(let i=0;i<(wave===4?190:6);i++)app.step(.04);
+ if(wave===5){
+  if(king||Object.keys(leaders).length!==4)throw Error('无限阵容错误');
+  app.hud();app.draw();
+  document.querySelector('output').append(w+'×'+h+' '+timer+' · 四将 ✓　');return
+ }
  if(!king||Object.keys(leaders).length!==4)throw Error('首领生成失败');
  king.hp=king.max*(rage?.46:.74);
  king.nextSlam=!rage;king.special=0;app.stoneAttack(king,.04);
@@ -36,7 +44,7 @@ async function sample(w,h,scale,rage){
  if(leaders.priest.prayer!==king)throw Error("牧师目标错误");
  app.hud();app.draw();
  if(!doc.getElementById('kingTitle').textContent.includes('增伤 80% · 减伤 60%'))throw Error('护甲显示异常');
- document.querySelector('output').append(w+'×'+h+' '+doc.getElementById('kingTitle').textContent+' · 牧师治疗石王 ✓　')
+ document.querySelector('output').append(w+'×'+h+' '+timer+' '+Math.round(king.max)+' HP · '+doc.getElementById('kingTitle').textContent+' · 牧师治疗石王 ✓　')
 }
 (async()=>{await sample(1280,720,.68,false);await sample(390,844,.9,true)})().catch(e=>document.querySelector('output').textContent=String(e))
 </script></html>

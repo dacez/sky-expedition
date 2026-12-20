@@ -128,7 +128,7 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
     if(round!==3)assert.equal(elapsed,now)
    }
    assert.equal(run.captainKills,9);
-   assert(isFinal());roster(companies,four);
+   assert(isSiege());roster(companies,four);
    assert.equal(en.length,Math.min(41,waveStats().cap));
    assert.equal(run.wave.number,4);
    assert.equal(en.filter(e=>e.type==='boss').length,1);
@@ -191,9 +191,9 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
    if(!run.kingSlain)kill(king);else chiefs().forEach(kill);
    step(.02);assert.equal(mode,'victory');assert.equal(run.captainKills,18);
    continueEndless();assert(run.endless);assert.equal(run.wave.number,5);
-   roster(companies,[]);
+   roster(companies,four);
    assert(!en.some(e=>e.type==='boss'));
-   assert.deepEqual(run.wave.plan.chiefs,companies);
+   assert.deepEqual(run.wave.plan.chiefs,four);
   }
   start('warrior');assert.equal(run.wave.number,1);assert.equal(run.captainKills,0);
   const spawnReal=spawn;let calls=0;
@@ -206,6 +206,74 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
   spawn=(...a)=>a[1]&&a[0]==='caster'?false:spawnReal(...a);
   elapsed+=5;advanceWave();roster(companies,[]);
   spawn=spawnReal;elapsed+=.3;advanceWave();roster(companies,four);
+  // V0.45 saves had four independent stages and linear increments.
+  const saved=clone(DEFAULT_CONFIG);
+  Object.assign(saved.waves,{hp2:1.2,hp3:1.4,damage2:1.1,damage3:1.2});
+  delete saved.endless.hpGrowth;delete saved.endless.damageGrowth;
+  Object.assign(saved.endless,{hpPerMinute:.25,damagePerMinute:.12});
+  saved.warrior.damage=49;
+  const next=migrateConfig(saved);
+  assert.equal(next.warrior.damage,49);
+  assert.deepEqual(next.waves,DEFAULT_CONFIG.waves);
+  assert.deepEqual(next.endless,DEFAULT_CONFIG.endless);
+  assert.equal(LABELS.endless.length,Object.keys(next.endless).length+1);
+  const near=(a,b)=>assert(Math.abs(a/b-1)<1e-8,a+' vs '+b);
+  for(const role of ['warrior','mage']){
+   start(role);autoStorm=false;obs=[];p.inv=1000;
+   let previous,priorKing;
+   const check=(a,b,h,d)=>{near(a.max/b.max,h);near(a.damage/b.damage,d)};
+   for(let n=1;n<=4;n++){
+    beginWave(n);
+    if(n<4){
+     while(!run.wave.arrived){
+      en.filter(e=>!e.captain).forEach(kill);advanceWave()
+     }
+    }
+    const axe=chiefs().find(e=>e.type==='melee');
+    if(previous)check(axe,previous,2**(1/3),1.5**(1/3));
+    previous=axe
+   }
+   priorKing=en.find(e=>e.type==='boss');
+   let soldier=en.find(e=>!e.captain&&e.type==='melee'&&!e.elite);
+   kill(priorKing);chiefs().forEach(kill);step(.02);
+   assert.equal(mode,'victory');continueEndless();
+   const state=run;
+   // No time skips or manual wave resets between 5 and 17.
+   for(let n=5;n<=16;n++){
+    assert.equal(mode,'play');assert.equal(run,state);assert.equal(run.wave.number,n);
+    assert.equal(p.role,role);assert(!run.kingSlain);
+    roster(companies,four);hud();
+    assert.equal($('timer').textContent,'∞ '+n+'波');
+    assert(runPanel().includes('第 '+n+' 波'));
+    const axe=chiefs().find(e=>e.type==='melee');
+    check(axe,previous,1.12,1.07);previous=axe;
+    const troop=en.find(e=>!e.captain&&e.type==='melee'&&!e.elite);
+    check(troop,soldier,1.12,1.07);soldier=troop;
+    const kings=en.filter(e=>e.type==='boss');
+    assert.equal(kings.length,n%4===0?1:0);
+    if(n%4===0){
+     const k=kings[0];check(k,priorKing,1.12**4,1.07**4);priorKing=k;
+     assert.equal(kingArmor(),60);assert.equal(kingBonus(),80);
+     kill(axe);elapsed+=5;advanceWave();roster(companies,four);
+     const summoned=chiefs().find(e=>e.type==='melee');
+     assert.notEqual(summoned,axe);check(summoned,axe,1,1);
+     if(n===12){
+      chiefs().forEach(kill);step(.01);assert.equal(run.wave.number,n);kill(k)
+     }else{
+      kill(k);elapsed+=6;advanceWave();assert(run.kingSlain);
+      assert.equal(run.wave.number,n);chiefs().forEach(kill)
+     }
+     step(.01)
+    }else{
+     let groups=0;
+     while(run.wave.number===n){
+      assert(++groups<100);en.forEach(kill);advanceWave()
+     }
+    }
+    assert.equal(run.wave.number,n+1);assert.equal(mode,'play')
+   }
+  }
+  console.log(innerWidth,innerHeight,'both heroes: geometric stats, all 4 leaders, kings at 4/8/12/16 and seamless wave 17 passed')
   console.log(innerWidth,innerHeight,'immediate clear, half healing, priest, four formations, summons, cap, buffs, ten meteors, slam, victory and endless passed')
  }
  eval(src+'\n('+verify.toString()+')()')
