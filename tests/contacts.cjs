@@ -7,7 +7,7 @@ function testInputs(pointer){
  const innerWidth=390,innerHeight=844,devicePixelRatio=3,requestAnimationFrame=noop,Image=class{};
  const setTimeout=f=>{events.timer=f;return 1},clearTimeout=noop;
  const addEventListener=(name,fn)=>events[name]=fn;
- function el(id){return {style:{setProperty:noop},classList:{add:noop,remove:noop,toggle:noop},focus:noop,getContext:()=>null,
+ function el(id){return {dataset:{},setAttribute:noop,style:{setProperty:noop},classList:{add:noop,remove:noop,toggle:noop},focus:noop,getContext:()=>null,
   addEventListener:(name,fn)=>events[id+name]=fn,closest:()=>null,appendChild:noop,remove:noop,
   querySelector:el,querySelectorAll:()=>[el('one'),el('two'),el('three')],
   getBoundingClientRect:()=>({left:0,top:0,width:innerWidth,height:innerHeight})}}

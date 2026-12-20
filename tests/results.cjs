@@ -34,6 +34,7 @@ function test(){
   step(.02);assert.equal(mode,'victory');assert.equal(theme,'victory');assert(!track.src.loop);
   assert.match(elements.overlay.innerHTML,/胜利/);assert.match(elements.overlay.innerHTML,/05:00/);
   const state=run;click({endless:'1'});assert.equal(run,state);assert(run.endless);assert.equal(theme,'field');
+  assert.equal(mode,'upgrade');chooseUpgrade(0);assert.equal(run.relics.bane,1);assert.equal(mode,'play');
   elapsed+=16;p.inv=0;hurt(500,'熔岩石王');assert.equal(run.taken,160);
   assert.equal(theme,'defeat');assert.equal(mode,'end');assert.match(elements.overlay.innerHTML,/无限远征/);
   click({role:'warrior'});assert.equal(theme,'field');assert.equal(run.dealt+run.taken+kills,0);

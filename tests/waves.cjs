@@ -23,7 +23,7 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
   assert.equal(CONFIG.upgrades.killHeal,.5);
   assert.equal(CONFIG.upgrades.killHealCap,1.5);
   assert.equal(CONFIG.upgrades.healPerSecondCap,4);
-  const old=clone(CONFIG);delete old.waves.count1;Object.assign(old.upgrades,{killHeal:1,killHealCap:3,healPerSecondCap:8});
+  const old=clone(CONFIG);delete old.waves.count1;delete old.progression.sunHeal;Object.assign(old.upgrades,{killHeal:1,killHealCap:3,healPerSecondCap:8});
   assert.deepEqual(migrateConfig(old).upgrades,CONFIG.upgrades);
   start('warrior');p.hp=100;
   for(let i=1;i<=3;i++){
@@ -33,6 +33,14 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
   }
   assert(!availableUpgrades().some(o=>o.k==='killHeal'));
   kill(en[0]);assert.equal(p.hp,104);
+  function relic(){
+   assert.equal(mode,'upgrade');
+   assert.deepEqual(options.map(o=>o.k),['bane','bolt','tide']);
+   const rank=run.relics.bolt;
+   chooseUpgrade(1);
+   assert.equal(run.relics.bolt,rank+1);
+   assert.equal(mode,'play')
+  }
   const four=['melee','archer','caster','priest'];
   assert.equal(FINAL_WAVE,4);
   assert(validGrowth(DEFAULT_CONFIG));
@@ -41,7 +49,7 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
   legacy.warrior.damage=48;
   const migrated=migrateConfig(legacy);
   assert.equal(migrated.warrior.damage,48);
-  assert.deepEqual(migrated.waves,{...DEFAULT_CONFIG.waves,count4:42,cap4:184,hp4:2.4,damage4:1.62});
+  assert.deepEqual(migrated.waves,{...DEFAULT_CONFIG.waves,count4:42,cap4:184});
   assert.equal(LABELS.waves.length,Object.keys(migrated.waves).length+1);
   assert.equal(legacy.waves.count4,288);
   const expect=[
@@ -135,10 +143,11 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
    const king=en.find(e=>e.type==='boss');assert(king);
    const progress=t=>{elapsed=run.wave.start+t;en=en.filter(e=>e.hp>0);advanceWave()};
    const initialGuards=chiefs();
-   progress(4.99);roster(companies,four);assert.equal(kingDamage(king),26*1.8);
+   assert.equal(king.max,5400*1.30**3);
+   progress(4.99);roster(companies,four);assert.equal(kingDamage(king),26*1.15**3*1.8);
    progress(5);roster(companies,four);assert.deepEqual(chiefs(),initialGuards);
    assert.equal(kingBonus(),80);assert.equal(kingArmor(),60);
-   assert.equal(kingDamage(king),26*1.8);
+   assert.equal(kingDamage(king),26*1.15**3*1.8);
    const max=king.hp;hit(king,100);assert.equal(max-king.hp,40);
    const [axe,bow,mage,priest]=chiefs();
    for(const t of [king,priest,mage,bow,axe]){
@@ -190,7 +199,7 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
    step(.02);assert.equal(mode,'play');
    if(!run.kingSlain)kill(king);else chiefs().forEach(kill);
    step(.02);assert.equal(mode,'victory');assert.equal(run.captainKills,18);
-   continueEndless();assert(run.endless);assert.equal(run.wave.number,5);
+   continueEndless();relic();assert(run.endless);assert.equal(run.wave.number,5);
    roster(companies,four);
    assert(!en.some(e=>e.type==='boss'));
    assert.deepEqual(run.wave.plan.chiefs,four);
@@ -230,13 +239,13 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
      }
     }
     const axe=chiefs().find(e=>e.type==='melee');
-    if(previous)check(axe,previous,2**(1/3),1.5**(1/3));
+    if(previous)check(axe,previous,1.30,1.15);
     previous=axe
    }
    priorKing=en.find(e=>e.type==='boss');
    let soldier=en.find(e=>!e.captain&&e.type==='melee'&&!e.elite);
    kill(priorKing);chiefs().forEach(kill);step(.02);
-   assert.equal(mode,'victory');continueEndless();
+   assert.equal(mode,'victory');continueEndless();relic();
    const state=run;
    // No time skips or manual wave resets between 5 and 17.
    for(let n=5;n<=16;n++){
@@ -246,13 +255,13 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
     assert.equal($('timer').textContent,'∞ '+n+'波');
     assert(runPanel().includes('第 '+n+' 波'));
     const axe=chiefs().find(e=>e.type==='melee');
-    check(axe,previous,1.12,1.07);previous=axe;
+    check(axe,previous,1.30,1.15);previous=axe;
     const troop=en.find(e=>!e.captain&&e.type==='melee'&&!e.elite);
-    check(troop,soldier,1.12,1.07);soldier=troop;
+    check(troop,soldier,1.30,1.15);soldier=troop;
     const kings=en.filter(e=>e.type==='boss');
     assert.equal(kings.length,n%4===0?1:0);
     if(n%4===0){
-     const k=kings[0];check(k,priorKing,1.12**4,1.07**4);priorKing=k;
+     const k=kings[0];check(k,priorKing,1.30**4,1.15**4);priorKing=k;
      assert.equal(kingArmor(),60);assert.equal(kingBonus(),80);
      kill(axe);elapsed+=5;advanceWave();roster(companies,four);
      const summoned=chiefs().find(e=>e.type==='melee');
@@ -263,7 +272,7 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
       kill(k);elapsed+=6;advanceWave();assert(run.kingSlain);
       assert.equal(run.wave.number,n);chiefs().forEach(kill)
      }
-     step(.01)
+     step(.01);relic()
     }else{
      let groups=0;
      while(run.wave.number===n){

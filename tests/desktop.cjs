@@ -33,7 +33,7 @@ function check(){
  events.keydown({...e,code:'Escape'});assert.equal(mode,'play');
  const before=elapsed;
  next(last+150);assert(Math.abs(elapsed-before-.15)<1e-6);
- next(last+5000);assert(Math.abs(elapsed-before-.15)<1e-6);
+ next(last+5000);assert(Math.abs(elapsed-before-.31)<1e-6);
  const player=p;
  stage={render:noop};
  for(let i=0;i<14;i++)monitorFrame(200);

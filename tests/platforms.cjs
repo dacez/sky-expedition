@@ -17,7 +17,7 @@ function check(touch){
   fill(){if(this.fillStyle==='#0076da')calls.push('steel')}};
  const proxy=o=>new Proxy(o,{get:(obj,k)=>k in obj?obj[k]:noop});
  function element(id){
-  const el={style:{setProperty:noop},classList:{add:noop,remove:noop,toggle:noop},innerHTML:'',
+  const el={dataset:{},setAttribute:noop,style:{setProperty:noop},classList:{add:noop,remove:noop,toggle:noop},innerHTML:'',
    getBoundingClientRect:()=>({left:0,top:0,width:innerWidth,height:innerHeight}),
    remove:noop,appendChild:noop,querySelector:key=>element(key),querySelectorAll:()=>[element('a'),element('b'),element('c')],
    addEventListener:(k,f)=>events[id+k]=f,getContext(type){
@@ -117,7 +117,76 @@ function check(touch){
   draw();assert(stage);assert.equal(JSON.stringify(en),snapshot);
   assert(troopScale(en[0])>troopScale({type:'archer'})*1.4);
   assert.equal(troopScale({type:'boss'}),1);
+  checkDesert();
   console.log(innerWidth,innerHeight,'3D','passed')
  }
- eval(src+'\n('+test.toString()+')()');
+ function checkDesert(){
+  function close(a,b){assert(Math.abs(a-b)<1e-8*Math.max(1,b),a+' vs '+b)}
+  function setup(role,n=4){
+   desert=true;start(role);run.endless=n>4;beginWave(n)
+   const b=run.wave.bull
+   assert(b&&b.type==='boss'&&!b.revivalSpent)
+   b.x=R;b.y=R;b.dir=0;p.x=R+50;p.y=R
+   p.max=p.hp=1e6;autoStorm=false;p.atk=20;
+   return b
+  }
+  for(const hero of ['warrior','mage']){
+   // Switching regions via the victory screen must discard the entire build.
+   desert=false;start(hero);run.level=18;run.xp=2;run.relics.bane=3;run.skills.storm=4;
+   beginWave(4);
+   for(const a of en)if(a.captain||a.type==='boss')hit(a,1e10,false,false);
+   step(.02);assert.equal(mode,'victory');
+   events.overlayclick({target:{closest:()=>({dataset:{nextland:'1'}})}});
+   assert(desert);assert.equal(p.role,hero);assert.equal(run.wave.number,1);
+   assert.equal(run.level,1);assert.equal(run.xp,0);assert.equal(run.relics.bane,0);
+   assert.equal(run.skills.storm,1);assert(!run.endless);
+   // The new run cannot continue into endless mode yet.
+   continueEndless();assert(!run.endless);
+
+   for(const n of [4,8,12,16,20,24,28,32]){
+    const e=setup(hero,n)
+    close(e.max,10800*1.30**(n-1));close(e.damage,52*1.15**(n-1));
+    assert(runPanel().includes('牛头人酋长'));hud()
+    assert(!$('kingTitle').textContent.includes('石王'))
+    hit(run.wave.roster.melee,1e20,false,false);elapsed+=6;advanceWave();assert.equal(run.wave.alive.size,3)
+    for(let a of en)if(a.captain)hit(a,1e20,false,false)
+    advanceWave();assert.equal(run.wave.alive.size,0)
+    const k=kills,xp=orbs.reduce((s,o)=>s+o.value,0);windChief(e,'quake');elapsed+=1.05;bullBrain(e,.03);assert.equal(e.waves.length,1)
+    hit(e,1e25,false,false);assert(e.riseAt&&e.hp===0&&!run.kingSlain);assert.equal(kills,k);assert.equal(run.kings,0);assert.equal(e.waves.length,0);assert(!e.cast);
+    assert(!stormTarget(e,500));assert(!targets(500).includes(e))
+    assert.equal(orbs.reduce((s,o)=>s+o.value,0),xp);hit(e,1e25);assert.equal(mode,'play')
+    step(.04);assert(en.includes(e)&&e.hp===0);assert.equal(mode,'play');pause();assert.equal(mode,'pause');assert($('overlay').innerHTML.includes('复苏'));pause()
+    elapsed=e.riseAt-.01;advanceWave();assert.equal(e.hp,0);if(n===4)drawScene()
+    elapsed+=.02;advanceWave();assert(e.raging);close(e.hp,e.max*.4)
+    windChief(e,'quake');assert.equal(e.cast.lanes.length,3);if(n===4)drawScene()
+    elapsed+=1;bullBrain(e,.02);assert.equal(e.waves.length,1)
+    moveQuakes(e,.04);if(n===4)drawScene()
+    hit(e,1e25,false,false);assert(run.kingSlain);assert.equal(run.kings,1);assert.equal(kills,k+1);step(.03);
+    if(n===4){assert.equal(mode,'victory');assert($('overlay').innerHTML.includes('牛头人酋长'));continueEndless()}
+    assert.equal(mode,'upgrade');assert($('overlay').innerHTML.includes('酋长遗物'));assert(!$('overlay').innerHTML.includes('石王'));chooseUpgrade(2);assert.equal(run.wave.number,n+1);
+   }
+   const e=setup(hero);en=[e];run.wave.alive.clear();
+   windChief(e,'stomp');assert.equal(e.cast.kind,'stomp');elapsed+=1.14;bullBrain(e,.03);assert(stunned());assert.equal(mode,'play')
+   const hp=p.hp;hurt(20);assert.equal(hp,p.hp);const x=p.x;p.atk=0;joy.x=1;joy.y=0;skill();assert.equal(run.skillUses,0)
+   for(let j=0;j<18;j++)step(.04);assert.equal(x,p.x);assert(stunned());assert.equal(run.swings,0);drawScene();
+   for(let j=0;j<4;j++)step(.04);assert(!stunned()&&p.x>x)
+   skill();assert.equal(run.skillUses,1);
+   for(const defense of ['shield','tide','inv','dodge']){
+    const b=setup(hero);windChief(b,'stomp');elapsed+=1.18;const h=p.hp
+    if(defense==='tide')run.charges=1;else if(defense==='dodge')p.x=R+205;else p[defense]=1;
+    bullBrain(b,.04);assert(!stunned()&&p.hp===h)
+   }
+   const b=setup(hero);p.x=R+150;windChief(b,'quake');assert.equal(b.cast.lanes.length,1);const prev=p.hp;elapsed+=1.02;bullBrain(b,.02)
+   for(let i=0;i<42;i++){p.inv=0;moveQuakes(b,.04)}
+   close(prev-p.hp,kingDamage(b)*.78);assert.equal(b.waves.length,0)
+   const c=setup(hero);c.dir=0;windChief(c,'quake');p.y+=100;const initialHP=p.hp;elapsed+=1.02;bullBrain(c,.02)
+   for(let j=0;j<45;j++)moveQuakes(c,.04);assert.equal(p.hp,initialHP)
+   const o=obs.find(o=>o.kind==='cactus');c.x=o.cx-155;c.y=o.cy;assert(shockPath(c,0).length<155)
+   fitting={index:5,action:'Idle',time:1.3,angle:65,heading:1.37};galleryDraw();fitting=null;
+   assert(stage);console.log(innerWidth,hero,'desert reset, revival, stun, shockwaves and relics passed')
+  }
+ }
+ const Math=Object.create(global.Math);let seed=383;
+ Math.random=()=>((seed=seed*16807%2147483647)-1)/2147483646;
+ eval(src+'\n'+checkDesert.toString()+'\n('+test.toString()+')()');
 }

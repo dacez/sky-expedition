@@ -6,7 +6,7 @@ function capture(o,distance){
  const calls=[],ctx={save(){},restore(){},globalAlpha:1};
  const record=name=>(...args)=>calls.push([name,ctx.globalAlpha,...args]);
  const place=record('place'),obj=record('obj'),emit=record('emit'),rod=record('rod'),ivy=record('ivy'),rune=record('rune');
- const point='point',cube='cube',disk='disk',block='block',rock='rock',pi=Math.PI,TAU=2*pi;
+ const desert=false,loft=()=>({}),point='point',cube='cube',disk='disk',block='block',rock='rock',pi=Math.PI,TAU=2*pi;
  const upload=()=>({}),norm=x=>x,cross=(a,b)=>a,primitive=()=>({}),panel=()=>({}),gem='gem',seedStream=()=>()=>.43;
  eval(src.slice(src.indexOf('function geology('),src.indexOf(' function meadow()'))+';ruin(o)');
 
