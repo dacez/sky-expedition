@@ -143,12 +143,68 @@ function check(touch){
    // The new run cannot continue into endless mode yet.
    continueEndless();assert(!run.endless);
 
+   // Test ordinary units through the same dispatcher used in combat.
+   start(hero);beginWave(3);autoStorm=false;
+   const soldiers=()=>{
+    en=[];shots=[];zones=[];obs=[];run.wave.nextDrum=0;p.x=p.y=R;p.inv=p.shield=0;p.hp=p.max=500;
+    assert(formation(['melee','archer','caster','priest']));
+    for(const [i,a] of en.entries())Object.assign(a,{x:R-200,y:R+i*20,dir:0,cd:0});
+    buildGrid();return en
+   };
+   const [bull,rider,dragon,drummer]=soldiers();
+   const before=kills;
+   hit(bull,1e6);assert(bull.riseAt);assert.equal(kills,before);assert.equal(orbs.length,0);
+   elapsed+=1.79;returnBraves();assert.equal(bull.hp,0);drawScene();
+   elapsed+=.02;returnBraves();close(bull.hp,bull.max*.3);
+   hit(bull,1e6);assert.equal(kills,before+1);assert(!bull.riseAt);
+   rider.y=R;sandAI(rider,.02,200,1,0);assert(rider.lance);drawScene();
+   p.y+=100;elapsed+=.8;
+   for(let i=0;i<20;i++)centaur(rider,.04,200);
+   assert(rider.x>R);assert.equal(p.hp,500);assert(!rider.lance);assert.equal(shots.length,0);
+   p.y=R;elapsed+=2;assert(aimLance(rider));elapsed+=.8;
+   for(let i=0;i<22;i++){p.inv=0;centaur(rider,.04,100)}
+   close(p.hp,500-rider.damage);
+   obs=[{x:R+67,y:R-60,w:44,h:120,hp:1}];rider.x=R-100;rider.y=R;
+   assert(aimLance(rider));elapsed+=.8;
+   for(let i=0;i<18;i++)centaur(rider,.04,100);
+   assert(rider.x<R+67-rider.r+.01&&rider.dazed>elapsed);
+   obs=[];p.inv=0;run.wave.heading=0;
+   sandAI(dragon,.02,200,1,0);assert.equal(dragon.wires.length,1);assert.equal(zones.length,0);
+   const life=p.hp;p.x+=73;elapsed+=1;zap(dragon);assert.equal(p.hp,life);
+   elapsed+=.1;drawScene();zap(dragon);close(p.hp,life-dragon.damage);assert(!dragon.wires);
+   layFence(dragon);hit(dragon,1e6);p.inv=0;elapsed+=1.4;
+   const oldHP=p.hp;step(.02);assert(!en.includes(dragon));assert.equal(p.hp,oldHP);
+   // Bait a charge through a live fence. The player behind it takes no hit.
+   const [,foal,lizard]=soldiers();foal.y=R;
+   run.wave.heading=0;layFence(lizard);p.x=R+171;
+   elapsed+=.4;assert(aimLance(foal));elapsed+=.82;
+   for(let i=0;i<20&&foal.lance;i++)gallop(foal,.04);
+   assert(foal.dazed>elapsed);assert(foal.x<R+73);assert.equal(p.hp,500);
+   zap(lizard);assert(!lizard.wires);drawScene();
+   const [ally,,,source]=soldiers();
+   sandAI(source,.02,200,1,0);assert(source.beat);drawScene();
+   elapsed+=.71;warDrum(source,.02,200);assert.equal(fury(ally),1.3);drawScene();
+   hit(source,1e8);assert.equal(fury(ally),1);
+   const [ally2,,,source2]=soldiers();
+   elapsed+=2;warDrum(source2,.02,200);elapsed+=.75;warDrum(source2,.02,200);
+   assert.equal(fury(ally2),1.3);elapsed+=3.61;assert.equal(fury(ally2),1);
+   setup(hero);const guards=run.wave.roster;
+   layFence(guards.caster);assert.equal(guards.caster.wires.length,2);
+   obs=[];const lance=guards.archer;
+   lance.x=R-165;lance.y=R;assert(aimLance(lance));elapsed+=1;
+   for(let i=0;i<20&&lance.lance;i++)centaur(lance,.04,200);
+   assert(lance.turnAt>elapsed);elapsed+=.4;centaur(lance,.04,dist(p,lance));
+   assert(lance.lance.second);assert.equal(shots.length,0);
    for(const n of [4,8,12,16,20,24,28,32]){
     const e=setup(hero,n)
     close(e.max,10800*1.30**(n-1));close(e.damage,52*1.15**(n-1));
     assert(runPanel().includes('牛头人酋长'));hud()
     assert(!$('kingTitle').textContent.includes('石王'))
-    hit(run.wave.roster.melee,1e20,false,false);elapsed+=6;advanceWave();assert.equal(run.wave.alive.size,3)
+    const guard=run.wave.roster.melee;
+    hit(guard,1e20,false,false);elapsed+=1;advanceWave();assert.equal(run.wave.alive.size,4);
+    hud();assert.equal($('chiefStatus-melee').textContent,'复苏');
+    elapsed+=1;advanceWave();close(guard.hp,guard.max*.30);
+    hit(guard,1e20,false,false);elapsed+=6;advanceWave();assert.equal(run.wave.alive.size,3)
     for(let a of en)if(a.captain)hit(a,1e20,false,false)
     advanceWave();assert.equal(run.wave.alive.size,0)
     const k=kills,xp=orbs.reduce((s,o)=>s+o.value,0);windChief(e,'quake');elapsed+=1.05;bullBrain(e,.03);assert.equal(e.waves.length,1)
