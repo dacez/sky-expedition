@@ -118,6 +118,23 @@ function check(touch){
   assert(troopScale(en[0])>troopScale({type:'archer'})*1.4);
   assert.equal(troopScale({type:'boss'}),1);
   checkDesert();
+  for(const hero of ['warrior','mage']){
+   snow=true;desert=false;start(hero);assert.equal(run.level,1);assert.equal(region(),'极寒雪原');
+   for(let i=1;i<4;i++){
+    let batches=0;
+    while(run.wave.number===i){
+     assert(++batches<100);for(const e of en)hit(e,1e10,false,false);
+     advanceWave();assert(run.wave.posts.length<=4)
+    }
+   }
+   const w=run.wave,b=w.drake;assert(b&&w.alive.size===0);
+   p.inv=0;const hp=p.hp;w.posts=[];icePost(p.x,p.y-74);
+   beginFrost(w,1,b);assert(shelter());elapsed+=2.41;iceClock(w,.01);assert.equal(p.hp,hp);drawScene();assert(stage);elapsed+=.6;iceClock(w,.01);assert(!w.posts.length);
+   const old=b.hp;hit(b,100);assert.equal(old-b.hp,150);hit(b,b.max*.52);elapsed+=3;iceFlight(b,.04);assert.equal(w.side,-1);
+   elapsed+=1.4;iceFlight(b,.04);elapsed+=1.1;iceFlight(b,.04);assert(w.gale);assert(w.posts.length);p.x=w.posts[0].x;p.y=w.posts[0].y-65;assert(shelter());p.x+=165;assert(!shelter());elapsed+=2.5;iceClock(w,.03);assert(p.hp<hp);
+   hit(b,1e20);step(.03);assert.equal(mode,'victory');continueEndless();chooseUpgrade(0);assert.equal(run.wave.number,5);assert.equal(run.wave.alive.size,4);
+   beginWave(8);assert(run.wave.drake&&run.wave.alive.size===4);console.log(hero,'ok')
+  }
   console.log(innerWidth,innerHeight,'3D','passed')
  }
  function checkDesert(){
