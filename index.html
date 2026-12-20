@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.53</title><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.54</title><style>
 :root{--ivory:#fff7d9;--gold:#ffd77e;--navy:#172941;--edge:#8b5831;--pad:clamp(12px,2.6vw,40px);--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#172941;color:var(--ivory);font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -544,6 +544,11 @@ body:has(#overlay:not(.hide) .fitting) #castDock{visibility:hidden}
 @media(max-width:600px){#hud:has(#bossbar:not([hidden])) #waveInfo{font-size:11px;top:calc(var(--margin) + 57px)}
 #hud:has(#bossbar:not([hidden])) #combo{top:calc(var(--margin) + 81px)}}
 .lands{gap:5px}.lands button{padding:6px 1%;justify-content:center;gap:4%}.lands span{font-size:clamp(12px,3.5vw,17px)}.lands svg{width:23%}.lands button[data-land=desert]{background:linear-gradient(135deg,#9c4e27,#472738)}.lands button[data-land=snow]{background:linear-gradient(135deg,#166eaa,#1d305d)}.lands button[data-land=snow] small{color:#adf6ff}#cover.frozen{filter:hue-rotate(18deg) saturate(.72) brightness(1.12)}.frozen:before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff 1px,transparent 2px) 15px 8px/81px 99px,radial-gradient(circle,#ffffffb3 1.5px,transparent 3px) 0 0/123px 77px;opacity:.65}
+#hud #waveInfo.iceMessage{color:white;background:#702534f5;padding:6px 15px;border:1px solid #ffb589;border-radius:18px;box-shadow:0 2px 6px #13203444;font:bold clamp(13px,1.35vw,18px)/1.25 system-ui;white-space:nowrap}
+#hud #waveInfo.iceMessage:not(.iceWarn){background:#113b5ef5;border-color:#a5eaff}
+#hud #waveInfo.iceMessage.iceSafe{background:#055441f5;border-color:#84ffb5}
+#hud:has(.iceMessage) #combo{display:none}
+@media(max-width:550px){#hud #waveInfo.iceMessage{top:calc(var(--margin) + 68px);padding:6px 10px;font-size:13px}}
 </style></head><body>
 <canvas id="game" tabindex="0" aria-label="战场，使用 WASD 或方向键移动"></canvas><div id="cover"></div>
 <div id="hud" class="hide">
@@ -645,6 +650,15 @@ function resetCamera(){
 function updateCamera(dt){
  if(!p)return;
  const k=1-Math.exp(-12*dt);
+ if(snow&&run?.wave){
+  const a=run.wave.drake||run.wave.tutor;
+  if(a&&(a.fly||run.wave.gale||a.rest>elapsed)){
+   const mid=a.fly?a.fly.end:a;
+   cam.x+=(p.x-viewW/2+clamp((mid.x-p.x)*.4,-viewW*.21,viewW*.21)-cam.x)*k*.5;
+   cam.y+=(p.y-viewH/2+clamp((mid.y-p.y)*.4,-viewH*.21,viewH*.21)-cam.y)*k*.5;
+   return
+  }
+ }
  function follow(at,pos,span,world){
   const desired=clamp(at,pos-span*.58,pos-span*.42);
   return cameraAxis(at+(desired-at)*k,pos,span,world)
@@ -950,106 +964,186 @@ let snow=/[?&]level=3(?:&|$)/.test(window.location?.search||'');
 const iceNames={melee:'冰背龟',archer:'掘雪狐',caster:'碎冰熊',priest:'风雪鸮',boss:'冰霜巨龙'};
 const iceKings={melee:'镜甲龟王',archer:'双尾狐后',caster:'白脊熊王',priest:'北风枭王'};
 const iceMoves={melee:'凝冰甲',archer:'雪下伏击',caster:'碎冰掌',priest:'振翼风暴'};
-const iceHints={melee:'击败后留下冰柱 · 躲到背风面',archer:'认准深色碎石 · 雪脊停止时侧移',caster:'优先拆柱 · 贴近引它转身',priest:'振翼推人 · 冰柱可挡风',boss:'躲进青色背风区 · 吐息后追击'};
+const iceHints={melee:'击败后变成冰柱，能挡龙息',archer:'认准深色碎石 · 雪脊停止时侧移',caster:'优先拆柱 · 贴近引它转身',priest:'振翼推人 · 冰柱可挡风',boss:'躲开红圈 · 藏进柱后绿盾'};
 function icePlan(n){
  const i=(n-1)%4;
- const troops=run.endless?commanders:commanders.slice(0,Math.min(4,i+2));
+ const troops=run.endless?commanders:[['melee'],['melee','archer'],commanders,['melee']][i];
  const chiefs=run.endless?commanders:[['melee'],['archer'],['caster','priest'],[]][i];
- return {troops,chiefs,group:[12,18,26,15][i],
- title:['击败冰背龟 · 留下冰柱','碎冰熊会拆柱 · 贴近引开','雪鸮振翼 · 借冰柱挡风','冰霜巨龙 · 躲进青色区域'][i],
- alert:chiefs.map(k=>iceKings[k]).join(' · '),hint:['雪风将至 · 留意青色区域','深色碎石下才是真身','绕到熊背 · 小心吸力',''][i]}
+ return {troops,chiefs,group:[7,11,14,10][i],
+ title:['击败冰背龟 · 留下冰柱','看到雪线 · 横向躲开','先杀拆冰柱的熊','龙息来了，躲到冰柱后'][i],
+ alert:chiefs.map(k=>iceKings[k]).join(' · '),hint:['冰柱能挡住龙息','深色碎石下才是真身','绕到熊背 · 小心吸力',''][i]}
+}
+// The fan, the moving frost front and collision tests share these local coordinates.
+const frostReach=615, frostSlope=1.16, pillarHalf=46;
+function localIce(g,a){
+ const x=a.x-g.x,y=a.y-g.y;
+ return {u:x*g.dx+y*g.dy,v:y*g.dx-x*g.dy}
+}
+function iceXY(g,u,v){return {x:g.x+u*g.dx-v*g.dy,y:g.y+u*g.dy+v*g.dx}}
+function iceCover(g,a){
+ const {u,v}=localIce(g,a);
+ if(u<0||u>frostReach||Math.abs(v)>u*frostSlope)return 'clear';
+ for(const q of g.blocks)if(u>=q.u&&v>=u*q.lo&&v<=u*q.hi)return 'shield';
+ return 'danger'
 }
 function icePost(x,y){
- const w=run.wave;if(w.gale)return;
- if(!free(x,y,5))return;
- const q=w.posts.find(a=>Math.hypot(a.x-x,a.y-y)<48);
- if(q){q.until=elapsed+12;return}
- if(w.posts.length>=4)w.posts.shift();
- w.posts.push({x,y,until:elapsed+12})
+ const w=run.wave;
+ if(w.gale||!free(x,y,5))return;
+ const q=w.posts.find(a=>Math.hypot(a.x-x,a.y-y)<105);
+ if(q){q.until=elapsed+15;return q}
+ if(w.posts.length>=3)w.posts.shift();
+ const post={x,y,born:elapsed,until:elapsed+15};
+ w.posts.push(post);return post
 }
 function iceSiege(w){
  if(run.kingSlain)return;
  if(!bossMade){
   if(!formation(['boss'])||!formation(w.plan.chiefs,true)){en=[];w.retry=elapsed+.24;return}
-  bossMade=w.arrived=true;w.drake=en[0];w.drake.next=elapsed+4.5;
-  w.reinforce=0;w.side=1;sound('boss')
+  bossMade=w.arrived=true;w.drake=en[0];w.round=0;w.reinforce=elapsed+7;
+  approachIce(w,w.drake);sound('boss')
  }
- if(elapsed>=w.reinforce&&!w.gale){
-  w.reinforce=elapsed+4;
-  const pack=run.endless?commanders:['melee','melee','melee','caster'];
-  for(const t of pack)if(en.length<Math.min(w.stats.cap,14)&&!(t==='caster'&&en.some(a=>a.type==='caster')))spawn(t,false,true)
+ if(elapsed>=w.reinforce&&!w.gale&&!w.drake.fly&&!(w.drake.rest>elapsed)){
+  w.reinforce=elapsed+9;
+  for(const t of run.endless?commanders:['melee','melee'])if(en.length<Math.min(w.stats.cap,10))spawn(t,false,true)
  }
 }
-function shelter(a=p){
- const w=run.wave;
- return w.posts.some(q=>Math.abs(a.x-q.x)<=51&&(a.y-q.y)*w.gale.side>=0&&(a.y-q.y)*w.gale.side<=420)
+function frostDirection(w){
+ const side=w.round%2===0?-1:1;
+ return viewH>viewW?-Math.PI/2+side*.39:(side===1?-.19:Math.PI+.19)
 }
-function beginFrost(w,side,dragon){
- const delay=dragon?2.4:1.7;
- if(dragon&&!w.posts.some(q=>Math.abs(q.x-p.x)<148&&(p.y-q.y)*side>-65&&(p.y-q.y)*side<370&&bossLane(p,{x:q.x,y:q.y+side*55},p.r))){
-  let placed=false;
-  for(const dx of [-104,104,-60,60,0])if(!placed){
-   const x=p.x+dx,y=p.y-side*62;
-   if(free(x,y,18)&&bossLane(p,{x,y:p.y},p.r)){w.posts=w.posts.filter(q=>Math.hypot(q.x-x,q.y-y)>=48);icePost(x,y);placed=true}
+function approachIce(w,e){
+ const demo=e!==w.drake;
+ // Pick open ground around the player, with a preference for the last turtle.
+ let best,score=-Infinity,angle=frostDirection(w);
+ for(let i=0;i<24;i++){
+  const a=angle+Math.ceil(i/2)*(i%2?1:-1)*Math.PI/12;
+  const len=viewH>viewW?317:293;
+  const to={x:p.x+Math.cos(a)*len,y:p.y+Math.sin(a)*len};
+  if(!free(to.x,to.y,e.r)||!bossLane(p,to,12))continue;
+  let value=60-i*4;
+  for(const q of w.posts){
+   const x=q.x-p.x,y=q.y-p.y,t=x*Math.cos(a)+y*Math.sin(a),d=Math.abs(x*Math.sin(a)-y*Math.cos(a));
+   if(t>45&&t<135&&d<93)value=Math.max(value,175-i*2-Math.abs(d-59))
   }
-  if(!placed){w.posts=[{x:p.x,y:p.y,until:elapsed+12}]}
+  if(value>score){score=value;best=to}
  }
- w.gale={side,dragon,at:elapsed+delay,delay};
- for(const a of en)if(a.type==='caster'||a.type==='priest'){a.iceCast=null;a.motion=null;a.castingUntil=0;a.cd=1}
+ if(!best)best={x:p.x+(R-p.x)*.27,y:p.y+(R-p.y)*.27};
+ if(!w.round||demo){e.x=best.x;e.y=best.y;e.high=84}
+ e.dir=Math.atan2(p.y-best.y,p.x-best.x);
+ e.fly={x:e.x,y:e.y,end:best,t:elapsed,landing:!w.round||demo};
+ w.noticeUntil=0;
+}
+function frostBlock(g,post){
+ const {u,v}=localIce(g,post);
+ if(u<56||u>frostReach-40||Math.abs(v)>=u*frostSlope+pillarHalf)return;
+ const lo=Math.max(-frostSlope,(v-pillarHalf)/u),hi=Math.min(frostSlope,(v+pillarHalf)/u);
+ const b={u,v,lo,hi,post};g.blocks.push(b);
+ // Pick a walkable shield marker, not a point on top of the column.
+ if(hi-lo<.12)return;
+ for(const extra of [85,125,62,176,220,274]){
+  if(u+extra>=frostReach)continue;
+  const target=iceXY(g,u+extra,(u+extra)*(lo+hi)*.5);
+  const d=dist(target,p);
+  const cost=Math.abs(d-(viewH>viewW?136:108))+Math.max(0,100-extra);
+  if(d<215&&bossLane(p,target,p.r+1)&&(!g.goal||cost<g.goal.cost))g.goal={...target,d,post,cost}
+ }
+}
+function beginFrost(w,e){
+ const demo=e!==w.drake;
+ const dir=Math.atan2(p.y-e.y,p.x-e.x),dx=Math.cos(dir),dy=Math.sin(dir);
+ const delay=demo?3.6:e.hp<e.max*.5?2.35:2.85;
+ const g={x:e.x+dx*80,y:e.y+dy*80,dx,dy,dir,dragon:e,demo,delay,start:elapsed,at:elapsed+delay,blocks:[],front:0};
+ e.dir=dir;e.high=0;e.fly=null;
+ for(const q of w.posts)frostBlock(g,q);
+ if(!g.goal){
+  // A falling scale forms backup cover if every turtle is out of reach.
+  const d=dist(g,p);
+  for(const offset of [64,-64,48,-48,0]){
+   const q=iceXY(g,Math.max(67,d-86),offset);
+   if(!free(q.x,q.y,18))continue;
+   const before=g.blocks.length;
+   frostBlock(g,q);
+   if(!g.goal){g.blocks.length=before;continue}
+   q.born=elapsed;q.until=elapsed+15;
+   w.posts=w.posts.filter(a=>dist(q,a)>90).slice(-2);w.posts.push(q);
+   g.blocks=g.blocks.filter(b=>w.posts.includes(b.post));break
+  }
+ }
+ w.gale=g;w.noticeUntil=0;zones=[];
+ for(const a of en)if(a!==e){a.iceCast=null;a.motion=null;a.castingUntil=0;a.cd=.9}
  sound('cast')
+}
+function glideIce(w,e){
+ const f=e.fly,t=clamp((elapsed-f.t)/.83,0,1),s=t*t*(3-2*t);
+ e.x=f.x+(f.end.x-f.x)*s;e.y=f.y+(f.end.y-f.y)*s;
+ e.high=f.landing?84*(1-s):Math.sin(t*Math.PI)*87;
+ e.dir=Math.atan2(p.y-e.y,p.x-e.x);
+ if(t>=1){
+  if(dist(e,p)<172||dist(e,p)>445){
+   // Reposition at most once so continuous movement cannot stall the lesson.
+   w.round++;approachIce(w,e);
+   if(!f.retry){e.fly.retry=true;return}
+   e.x=e.fly.end.x;e.y=e.fly.end.y
+  }
+  beginFrost(w,e)
+ }
 }
 function iceClock(w,dt){
  if(!w.gale){
   w.posts=w.posts.filter(a=>a.until>elapsed);
-  if(w.number===1&&!w.taught&&w.posts.length){w.taught=true;beginFrost(w,1,false)}
+  if(w.tutor?.fly)glideIce(w,w.tutor);
+  else if(w.lessonAt&&elapsed>=w.lessonAt){
+   w.lessonAt=0;w.round=0;w.tutor={type:'boss',r:CONFIG.boss.radius,dir:0,cd:1};approachIce(w,w.tutor)
+  }
   return
  }
- const g=w.gale;
+ const g=w.gale,e=g.dragon;
  if(elapsed<g.at)return;
- if(!g.fired){
-  g.fired=true;sound('sweep');
-  if(g.dragon&&!shelter())hurt(kingDamage(g.dragon),'冰霜巨龙 · 极夜吐息');
-  if(g.dragon){g.dragon.rest=elapsed+3;g.dragon.next=elapsed+8;g.dragon.lanes=false}
+ if(!g.fired){g.fired=true;sound('sweep')}
+ g.front=Math.min(frostReach,(elapsed-g.at)*1380);
+ const state=iceCover(g,p);
+ if(!g.result&&localIce(g,p).u<=g.front){
+  if(state==='shield'){g.result='blocked';sound('parry');burst(p.x,p.y,'#5dffc2',8)}
+  else if(state==='danger'){
+   g.result=g.demo?'practice':hurt(kingDamage(e),'冰霜巨龙 · 寒冰吐息')?'hit':'guard'
+  }
  }
- if(!g.dragon&&!shelter())move(p,0,dt*173*g.side);
- if(elapsed>=g.at+.56){
-  if(g.dragon){for(const q of w.posts)burst(q.x,q.y,'#bafaff',7);w.posts=[]}
-  w.gale=null
+ if(elapsed<g.at+1.08)return;
+ for(const b of g.blocks)burst(b.post.x,b.post.y,'#c9faff',9);
+ w.posts=w.posts.filter(q=>!g.blocks.some(b=>b.post===q));w.gale=null;
+ w.round++;
+ if(g.demo){
+  w.tutor=null;w.training=false;
+  waveNotice(g.result==='blocked'?'挡住了！':'练习结束','冰柱能挡龙息 · 下次看绿盾');return
  }
+ e.rest=elapsed+3.5;e.next=elapsed+8;e.stomp=null;e.cd=0;
+ sound('crit')
 }
 function iceFlight(e,dt){
  const w=run.wave,d=dist(e,p);
- if(w.gale){e.dir=w.side*Math.PI/2;return}if(e.rest>elapsed)return;
- if(e.hp<=e.max*.5&&!e.crossed){
-  e.crossed=true;w.tracks=null;e.perch=true;w.side=-1;e.next=elapsed+2.3;e.fly={x:e.x,y:e.y,t:elapsed,end:iceLanding(-1)};
-  e.lanes=false;waveNotice('巨龙换岸','风向反转 · 躲到冰柱上方')
- }
- if(e.fly){
-  const f=e.fly,u=clamp((elapsed-f.t)/1.3,0,1);
-  e.x=f.x+(f.end.x-f.x)*u;e.y=f.y+(f.end.y-f.y)*u;e.high=86*Math.sin(Math.PI*u);
-  if(u>=1)e.fly=null;return
- }
- if(elapsed>=e.next){e.dir=w.side*Math.PI/2;beginFrost(w,w.side,e);return}
- if(!e.lanes&&e.next-elapsed<4&&e.next-elapsed>1.8){
-  e.lanes=true;w.tracks={x:p.x,at:elapsed+1.1};sound('sweep')
- }
- if(w.tracks&&elapsed>=w.tracks.at){
-  if(Math.abs(Math.abs(p.x-w.tracks.x)-85)<22+p.r)hurt(kingDamage(e)*.68,'冰霜巨龙 · 掠湖');
-  w.tracks=null
- }
- if(e.next-elapsed<1.75){
-  if(!e.fly&&!e.perch){e.perch=true;e.fly={x:e.x,y:e.y,t:elapsed,end:iceLanding(w.side)}}
+ if(w.gale){e.dir=w.gale.dir;return}
+ if(e.fly){glideIce(w,e);return}
+ if(e.rest>elapsed){
+  if(e.rest-elapsed>3&&d>95)pursue(e,dt*2.5);
   return
  }
- e.perch=false;e.cd-=dt;
- if(d>e.r+p.r+9)pursue(e,dt);
- else if(e.cd<=0){gesture(e,'bite',.58);warning(e,p.x,p.y,69,.64,kingDamage(e)*.64,true);e.cd=2}
+ if(e.stomp){
+  if(elapsed>=e.stomp.at){
+   const m=e.stomp;e.stomp=null;e.slamAt=elapsed;
+   burst(e.x,e.y,'#9ffaff',14);sound('crit');
+   if(dist(e,p)<=m.r)hurt(kingDamage(e)*.65,'冰霜巨龙 · 震地')
+  }
+  return
+ }
+ if(elapsed>=e.next){approachIce(w,e);return}
+ if(d<163&&e.cd<=0&&e.next-elapsed>1.25){
+  e.stomp={r:181,at:elapsed+1.25};e.cd=10;gesture(e,'slam',1.25,.4);sound('cast')
+ }else if(d>92)pursue(e,dt)
 }
-function iceLanding(side){
- for(const dy of [120,88,52])for(const dx of [0,-85,85])if(free(p.x+dx,p.y-side*dy,CONFIG.boss.radius))return {x:p.x+dx,y:p.y-side*dy};
- return {x:p.x,y:p.y}
-}
+
 function snowAI(e,dt,d){
+ if(run.wave.gale)return;
+ if(run.wave.training){if(d>105)pursue(e,dt);return}
  const w=run.wave,t=e.type,c=e.captain,fox=t==='archer',owl=t==='priest',bear=t==='caster';
  if(e.iceCast){
   const m=e.iceCast;e.dir=m.dir;
@@ -1090,7 +1184,7 @@ function snowAI(e,dt,d){
   pursue(e,dt);return
  }
  if(e.cd>0||fox&&w.burrow>elapsed||owl&&w.gust>elapsed){
-  if(fox||owl&&gap>165)pursue(e,dt);return
+  if(fox||owl&&gap>100)pursue(e,dt);return
  }
  const delay=fox?1.13:owl?.86:bear?1.36:c?.76:.36;
  e.dir=Math.atan2(target.y-e.y,target.x-e.x);
@@ -1171,11 +1265,15 @@ function beginWave(number){
  const plan=snow?icePlan(number):desert?{...base,...(siege?sandPlans[3]:run.endless?{title:'沙海四将 · 全员出击'}:sandPlans[number-1])}:base;
  const w=run.wave={posts:[],number,plan,start:elapsed,castIndex:0,leaders:0,arrived:false,retry:0,reinforce:0,
   roster:{},alive:new Set(),summonAt:elapsed+summonPeriod};
- w.stats=waveStats();w.total=w.reserve=snow&&!run.endless?[48,86,128,4][number-1]:w.stats.count;
+ w.stats=waveStats();w.total=w.reserve=snow&&!run.endless?[26,44,64,4][number-1]:w.stats.count;
  const title=(run.endless?'无限 · ':number===1?region()+' · ':'')+'第 '+number+' 波';
  if(siege)waveNotice(title+' · '+bossName(),plan.title);
  else if(run.endless)waveNotice(title,plan.title+' · 第 '+(number+FINAL_WAVE-number%FINAL_WAVE)+' 波迎战'+bossName());
  else waveNotice(title,plan.title);
+ if(snow&&number===1&&spawn('melee',false,true)){
+  const turtle=en[0];turtle.x=R+66;turtle.y=R-96;turtle.cd=5;
+  w.reserve--;w.training=true;w.noticeUntil=0
+ }
  advanceWave()
 }
 // Spawn a formation atomically. Update the living roster only after placement succeeds.
@@ -1246,6 +1344,7 @@ function advanceSiege(w,stats){
 function advanceWave(){
  const w=run.wave;
  if(desert)returnBraves();
+ if(snow&&w.training)return;
  if(elapsed<w.retry)return;
  // Release defeated units' slots before reinforcements, including the siege.
  if(en.some(e=>e.hp<=0&&!e.riseAt))en=en.filter(e=>e.hp>0||e.riseAt);
@@ -2232,8 +2331,8 @@ function hit(e,d,canCrit=false,canShock=true){if(mode==='end'||e.hp<=0||e.stone)
  let crit=canCrit&&!e.w&&Math.random()<critRate();if(crit){d*=critPower();run.critHits++;if(CONFIG.feedback.critNumbers&&elapsed-lastCritVisual>=.18&&fx.filter(f=>f.crit).length<4){lastCritVisual=elapsed;fx.push({crit:true,x:e.x,y:e.y-e.r-12,vy:-20,vx:0,t:.55,n:Math.round(d)});}}if(!e.w)run.dealt+=Math.min(e.hp,d);e.hp-=d;sound(crit?'crit':'hit');if(e.hp<=0&&!e.w){
  if(desert&&e.type==='melee'&&!e.revivalSpent){fallBrave(e);return crit}
  if(e===run.wave.bull&&!e.revivalSpent){kneel(e);return crit}
- if(snow&&e.type==='melee')icePost(e.x,e.y);
- if(snow&&e.type==='boss'){run.wave.gale=run.wave.tracks=run.wave.drake=null}
+ if(snow&&e.type==='melee'){icePost(e.x,e.y);if(run.wave.training)run.wave.lessonAt=elapsed+.86}
+ if(snow&&e.type==='boss'){run.wave.gale=run.wave.drake=null}
  if(e.captain||e.type==='boss')onLeaderDeath(e);kills++;if(run.relics.bolt)run.boltKills++;run.combo++;run.bestCombo=Math.max(run.bestCombo,run.combo);run.comboT=1.3;dropXP(e);
  if(e.captain&&run.endless&&!isSiege()&&!run.wave.alive.size){
   for(const o of orbs)o.magnet=true;
@@ -2794,8 +2893,13 @@ function hud(){
  const exposed=isSiege()&&!run.kingSlain&&w.arrived&&!w.alive.size;
  $('waveInfo').classList.toggle('exposed',exposed);
  const bull=w.bull;
- const info=snow&&w.gale?.fired&&w.gale.dragon?'吐息结束 · 追击！':snow&&w.gale?(shelter()?'已躲入背风区':(w.gale.dragon?'龙息':'雪风')+' · '+(w.gale.side>0?'躲在柱下':'躲在柱上方')+' '+Math.max(0,w.gale.at-elapsed).toFixed(1)+'s'):
-  snow&&w.tracks?'掠湖 · 避开双线':snow&&isSiege()?(w.drake?.rest>elapsed?'巨龙伏地 · 伤害 +50%':'冰柱 '+w.posts.length+'/4 · '+(w.side===1?'北风 ↓':'南风 ↑')):stunned()?'眩晕 · '+(p.stunUntil-elapsed).toFixed(1)+' 秒':
+ const frost=snow&&iceCaption(w);
+ $('waveInfo').classList.toggle('iceMessage',!!frost);
+ const iceState=w.gale?.result;
+ $('waveInfo').classList.toggle('iceSafe',!!w.gale&&(iceState?['blocked','guard'].includes(iceState):iceCover(w.gale,p)!=='danger'));
+ $('waveInfo').classList.toggle('iceWarn',!!(w.gale||w.drake?.stomp));
+ const info=frost?frost:
+stunned()?'眩晕 · '+(p.stunUntil-elapsed).toFixed(1)+' 秒':
   bull?.riseAt?'祖灵复苏 · '+Math.max(0,bull.riseAt-elapsed).toFixed(1)+' 秒':
   bull?.cast?(bull.cast.kind==='stomp'?'战争践踏 · 离开红圈':'裂地冲击波 · 横向躲避'):
   w.trippedUntil>elapsed?'电网击破 · 半人马眩晕！':
@@ -2817,7 +2921,8 @@ function hud(){
  chiefHud(w,boss);
  $('bossbar').hidden=!boss;
  if(boss){
-  label('kingTitle',snow?bossName()+(w.drake?.rest>elapsed?' · 破绽 '+(w.drake.rest-elapsed).toFixed(1)+'s':w.drake?.crossed?' · 南岸':' · 北岸'):bull?bossName()+(bull.riseAt?' · 复活中':bull.raging?' · 狂怒':' · 可复活 1 次'):(boss.raging?'狂暴石王':bossName())+(kingArmor()?' · 攻 +'+kingBonus()+'% · 减伤 '+kingArmor()+'%':exposed?' · 全力进攻':''));
+  label('kingTitle',snow?bossName()+(w.gale?' · 寒冰吐息':boss.rest>elapsed?' · 虚弱':boss.stomp?' · 震地':''):
+bull?bossName()+(bull.riseAt?' · 复活中':bull.raging?' · 狂怒':' · 可复活 1 次'):(boss.raging?'狂暴石王':bossName())+(kingArmor()?' · 攻 +'+kingBonus()+'% · 减伤 '+kingArmor()+'%':exposed?' · 全力进攻':''));
   $('bossbar').classList.toggle('angry',!!boss.raging);
   $('bossbar').classList.toggle('rising',!!boss.riseAt);
   meter('bosshp',boss.riseAt?100*bullRules.restore*clamp(1-(boss.riseAt-elapsed)/bullRules.ritual,0,1):100*boss.hp/boss.max)
@@ -2962,10 +3067,10 @@ function kingReport(){
  const boss=en.find(e=>e.type==='boss'&&(e.hp>0||e.riseAt));
  const next=run.wave.number+FINAL_WAVE-run.wave.number%FINAL_WAVE;
  if(!boss)return '<p class="legend">'+(run.kingSlain?bossName()+'已击败':'第 '+next+' 波迎战'+bossName())+'</p>';
- const hint=snow?'<p class="legend">巨龙吸气时进入青色条带 · 换岸后反向躲避</p>':desert?'<p class="legend">'+(boss.riseAt?'祖灵复苏中':boss.revivalSpent?'已复活 · 三道冲击波':'首次倒地后恢复 40% 生命')+'<br>横移躲冲击波 · 离开红圈避开眩晕</p>':'';
+ const hint=snow?'<p class="legend">龙息来了，躲进柱后绿色区域<br>巨龙砸地，走出红圈。看见星星就反击！</p>':desert?'<p class="legend">'+(boss.riseAt?'祖灵复苏中':boss.revivalSpent?'已复活 · 三道冲击波':'首次倒地后恢复 40% 生命')+'<br>横移躲冲击波 · 离开红圈避开眩晕</p>':'';
  return hint+'<p class="legend">'+bossName()+' · 最大生命 '+num(boss.max)+' · 本波基础伤害 '+num(boss.damage)+'<br>存活护卫 '+run.wave.alive.size+' 名 · 当前普攻 '+num(kingDamage(boss))+' · 减伤 '+kingArmor()+'%</p>'
 }
-function runPanel(){let c=runStats(),v=[['攻击力',num(c.damage)],['攻击速度',num(1/c.attackInterval)+'/秒'],isMage()?['弹射距离',num(c.bounceRange)]:['扇形范围',pct(c.arcFraction)],['攻击距离',num(c.range)],['暴击率',pct(c.critChance)],['暴击伤害',pct(c.critMultiplier)],['经验吸收',num(CONFIG.progression.pickupRadius*(1+run.b.pickup))],['最大生命',num(p.max)],['移动速度',num(c.speed)],['冷却缩减',pct(1-run.b.cooldown)],['击杀回血',num(run.b.killHeal)],['血球回复',num(run.sunTotal)]];let skills=Object.entries(heroKit()).map(([k,d])=>'<div class="skillTile"><b>'+d.name+' · '+d.type+' · '+(run.skills[k]?'Lv.'+run.skills[k]+'/4':'未学习')+'</b><small>'+skillText(k,run.skills[k])+'</small></div>').join('');return '<p class="legend">'+region()+' · 第 '+run.wave.number+' 波 · 已击败 '+run.captainKills+' 名首领</p><p class="legend">全体敌人 · 生命 ×'+num(run.wave.stats.hp)+' · 伤害 ×'+num(run.wave.stats.damage)+'</p>'+kingReport()+(snow?'<p class="legend">冰背龟倒下留下冰柱，最多 4 根，保留 12 秒<br>贴近碎冰熊引开它 · 认准雪狐的深色碎石</p>':desert?'<p class="legend">牛头人复活一次 · 击杀萨满解除狂暴<br>横移诱半人马撞岩或撞网，击杀蜥蜴断电</p>':'')+'<h3>基础属性</h3><div class="statsGrid">'+v.map(a=>'<div class="statTile">'+a[0]+'<b>'+a[1]+'</b></div>').join('')+'</div><h3>技能</h3><div class="skillGrid">'+skills+'</div><p class="legend">技能释放 '+run.skillUses+' 次 · 暴击 '+run.critHits+' 次 · 斩弹 '+run.parries+' 发</p>';}
+function runPanel(){let c=runStats(),v=[['攻击力',num(c.damage)],['攻击速度',num(1/c.attackInterval)+'/秒'],isMage()?['弹射距离',num(c.bounceRange)]:['扇形范围',pct(c.arcFraction)],['攻击距离',num(c.range)],['暴击率',pct(c.critChance)],['暴击伤害',pct(c.critMultiplier)],['经验吸收',num(CONFIG.progression.pickupRadius*(1+run.b.pickup))],['最大生命',num(p.max)],['移动速度',num(c.speed)],['冷却缩减',pct(1-run.b.cooldown)],['击杀回血',num(run.b.killHeal)],['血球回复',num(run.sunTotal)]];let skills=Object.entries(heroKit()).map(([k,d])=>'<div class="skillTile"><b>'+d.name+' · '+d.type+' · '+(run.skills[k]?'Lv.'+run.skills[k]+'/4':'未学习')+'</b><small>'+skillText(k,run.skills[k])+'</small></div>').join('');return '<p class="legend">'+region()+' · 第 '+run.wave.number+' 波 · 已击败 '+run.captainKills+' 名首领</p><p class="legend">全体敌人 · 生命 ×'+num(run.wave.stats.hp)+' · 伤害 ×'+num(run.wave.stats.damage)+'</p>'+kingReport()+(snow?'<p class="legend">击败冰背龟造掩体 · 冰柱挡一次龙息<br>贴近碎冰熊引开它 · 认准雪狐的深色碎石</p>':desert?'<p class="legend">牛头人复活一次 · 击杀萨满解除狂暴<br>横移诱半人马撞岩或撞网，击杀蜥蜴断电</p>':'')+'<h3>基础属性</h3><div class="statsGrid">'+v.map(a=>'<div class="statTile">'+a[0]+'<b>'+a[1]+'</b></div>').join('')+'</div><h3>技能</h3><div class="skillGrid">'+skills+'</div><p class="legend">技能释放 '+run.skillUses+' 次 · 暴击 '+run.critHits+' 次 · 斩弹 '+run.parries+' 发</p>';}
 function viewDock(){
  $('overlay').innerHTML='<div class="viewDock">'+cameraPicker()+'<div class="bar"><button data-stats="1">本局属性</button><button data-resume="1">继续远征</button></div></div>';
 }
@@ -3673,6 +3778,126 @@ function sandFloor(){
  ctx.save();traceBank(ctx);ctx.clip();ctx.drawImage(meadowLayer,0,0,W,H);ctx.restore()
 }
 
+function iceCaption(w){
+ const g=w.gale,b=w.drake;
+ if(g){
+  if(g.result)return {blocked:'冰柱挡住了龙息！',guard:'护盾挡住了龙息',hit:'被龙息击中',practice:'练习 · 站进绿盾就能挡住'}[g.result];
+  const place=iceCover(g,p);
+  if(place==='shield')return g.fired?'冰柱防护中':'已躲好 · 保持位置';
+  if(place==='clear')return '已离开龙息范围';
+  return (g.demo?'练习 · ':'')+(g.goal?'躲到冰柱后！':'离开红区！')+(g.fired?'':Math.max(.1,g.at-elapsed).toFixed(1)+' 秒')
+ }
+ if(w.training)return w.lessonAt||w.tutor?'冰柱能挡住龙息':'击败冰背龟，造一根冰柱';
+ if(!b)return run.kingSlain?'击败剩余首领':'';
+ if(b.rest>elapsed)return '快打巨龙！伤害 +50%';
+ if(b.stomp)return '巨龙砸地 · 跑出红圈';
+ if(b.fly)return '巨龙正在瞄准';
+ return en.some(a=>a.type==='melee')?'击败冰背龟，造冰柱':'攻击巨龙，留意红圈'
+}
+function frostGround(w){
+ const g=w.gale,b=w.drake;
+ if(b?.stomp){
+  const t=clamp(1-(b.stomp.at-elapsed)/1.25,0,1);
+  circle(b.x,b.y,181,'#ee363550','#b91d28',5);
+  circle(b.x,b.y,181*t,'#ff3a1847','#ffdf89',4)
+ }else if(b&&elapsed-b.slamAt<.36){
+  const t=(elapsed-b.slamAt)/.36;
+  circle(b.x,b.y,50+131*t,null,'#fff5ce',12*(1-t))
+ }
+ if(!g)return;
+ ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.dir);
+ const N=frostReach,M=frostSlope;
+ shape([0,0,N,-N*M,N,N*M],g.fired?'#4585e9cc':'#eb27388c',g.fired?'#b0ffff':'#c52231',5);
+ // Break every stream at its first collision with a column.
+ for(let i=-36;i<=36;i++){
+  const v=i*M/36;
+  let end=N;
+  for(const block of g.blocks)if(v>=block.lo&&v<=block.hi)end=Math.min(end,block.u);
+  const length=g.fired?Math.min(end,g.front):end;
+  if(g.fired){
+   const k=.019*length;
+   shape([0,0,length,length*v-k,length,length*v+k],i%2?'#c0ffff69':'#5acbffaf');
+   const t=(i*19+elapsed*653)%end;
+   if(t<length){
+    ctx.beginPath();ctx.moveTo(t*.60,t*.60*v);ctx.lineTo(t,t*v);ctx.lineWidth=i%3?3:7;ctx.strokeStyle='#eaffffce';ctx.stroke();
+    if(i%4===0)arcStar(t,t*v,9,t/50,'#fff')
+   }
+  }else if(i%5===0){
+   const x=(elapsed*80+(i+36)*16)%180;
+   for(let u=x;u<length;u+=180)if(u>82){
+    ctx.save();ctx.translate(u,u*v);ctx.rotate(Math.atan(v));
+    shape([-10,-11,5,0,-10,11,-3,0],'#ffe4b0ba');ctx.restore()
+   }
+  }
+ }
+ for(const q of g.blocks){
+  shape([q.u,q.u*q.lo,N,N*q.lo,N,N*q.hi,q.u,q.u*q.hi],'#138157','#83ffc2',4);
+  for(let u=q.u+32;u<N;u+=44){
+   ctx.beginPath();ctx.moveTo(u,q.lo*u+6);ctx.lineTo(u+12,(q.lo+q.hi)*(u+12)/2);ctx.lineTo(u,q.hi*u-6);ctx.strokeStyle='#c2ffda3b';ctx.lineWidth=3;ctx.stroke()
+  }
+  if(g.front>=q.u){
+   for(let k=-3;k<=3;k++)arcStar(q.u-34+9*Math.sin(elapsed*13+k),q.v+k*13,10+Math.sin(k+elapsed*9)*3,k,'#efffff')
+  }
+ }
+ ctx.restore()
+}
+function frostAbove(){
+ const w=run.wave,g=w.gale,b=w.drake;
+ const px=canvas.width/(innerWidth*scale);
+ function badge(x,y,txt,color,icon=false){
+  const size=clamp(px*14,14,38);
+  ctx.save();ctx.translate(x,y);ctx.scale(size/16,size/(16*pitch));
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 16px system-ui,sans-serif';
+  const h=ctx.measureText(txt).width*.5+11;
+  rect(-h-1,-14,2*h+2,28,10,'#f3ffff');
+  rect(-h,-13,2*h,26,9,color);ctx.fillStyle='white';ctx.fillText(txt,0,0);
+  if(icon){
+   ctx.translate(0,-38);
+   shape([-16,-10,0,-16,16,-10,14,4,9,11,0,17,-9,11,-14,4],'#0a9b55','#ecfffb',3);
+   ctx.beginPath();ctx.moveTo(-8,-1);ctx.lineTo(-2,5);ctx.lineTo(8,-6);ctx.lineWidth=4;ctx.strokeStyle='white';ctx.stroke()
+  }
+  ctx.restore()
+ }
+ if(b&&b.rest>elapsed){
+  for(let i=0;i<3;i++){
+   const a=i*TAU/3+elapsed*4;arcStar(b.x+Math.cos(a)*46,b.y-70+Math.sin(a)*15,14,a,'#ffc738')
+  }
+  badge(b.x,b.y-113,'反击 '+(b.rest-elapsed).toFixed(1)+'s','#99410a')
+ }
+ if(!g){
+  const q=w.posts.find(a=>elapsed-a.born<1.05&&seen(a.x,a.y,30));
+  if(q&&(!b||b.rest<elapsed)&&dist(p,q)>70)badge(q.x,q.y-90,'冰柱','#155994');
+  return
+ }
+ const ready=clamp((elapsed-g.start)/g.delay,0,1);
+ const mouth={x:g.x,y:g.y-24*Math.sqrt(1-pitch*pitch)/pitch};
+ ctx.save();ctx.translate(mouth.x,mouth.y);ctx.rotate(g.dir);
+ if(g.fired){
+  const d=Math.min(64,g.front);
+  shape([-8,-10,d,-.65*d,d,.65*d,-8,10],'#cdffffcc')
+ }
+ circle(0,0,9+14*ready,'#6cebffbf','#eaffff',3);
+ circle(0,0,5+8*ready,'#fff');
+ if(!g.fired)for(let j=0;j<11;j++){
+  const a=.95*Math.sin(j*32),r=23+(j*17-elapsed*86%76+76)%76;
+  arcStar(Math.cos(a)*r,Math.sin(a)*r,5,a,'#fff')
+ }
+ ctx.restore();
+ const state=iceCover(g,p);
+ if(g.result==='blocked'||state==='shield'&&!g.result){
+  circle(p.x,p.y,43,'#a6ffd333','#caffdb',5);
+  badge(p.x,p.y+72,g.result?'挡住了':'安全','#05663d',false);
+  if(g.result==='blocked')circle(p.x,p.y-19,58,'#7effc444','#f3fff9',4)
+ }else if(!g.result&&state==='danger'&&g.goal){
+  const a=g.goal,ang=Math.atan2(a.y-p.y,a.x-p.x),d=dist(a,p);
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(ang);
+  for(let j=40;j<d-24;j+=26)shape([j,-10,j+12,0,j,10,j-7,10,j+5,0,j-7,-10],'white','#094d38',2);
+  ctx.restore();
+  circle(a.x,a.y,30+Math.sin(elapsed*5)*3,'#47ffad55','#effffd',4);
+  badge(a.x,a.y+37,'躲这里','#005635',true)
+ }
+}
+
 function frostLake(){
  if(!meadowLayer){
   const sheet=document.createElement('canvas');sheet.width=sheet.height=2048;
@@ -3697,22 +3922,7 @@ function frostLake(){
  ctx.fillStyle='#355485';ctx.fillRect(cam.x,cam.y,viewW,viewH);
  ctx.save();traceBank(ctx);ctx.clip();ctx.drawImage(meadowLayer,0,0,W,H);
  const w=run.wave,g=w.gale;
- if(w.tracks)for(const i of [-1,1]){
-  const x=w.tracks.x+i*85;ctx.fillStyle='#cd215040';ctx.fillRect(x-22,0,44,H);
-  ctx.strokeStyle='#a62a56';ctx.lineWidth=2;ctx.strokeRect(x-22,0,44,H)
- }
- if(g){
-  ctx.fillStyle=g.fired?'#5e6abe8c':'#49529240';ctx.fillRect(0,0,W,H);
-  for(const q of w.posts){
-   ctx.fillStyle='#077b79cc';ctx.fillRect(q.x-51,q.y,102,g.side*420);
-   ctx.lineWidth=3;ctx.strokeStyle='#8affdf';ctx.strokeRect(q.x-51,q.y,102,g.side*420);
-   for(let j=1;j<6;j++){const y=q.y+g.side*j*72;shape([q.x-12,y,q.x,y+g.side*10,q.x+12,y,q.x,y+g.side*16],'#baffed')}
-  }
-  for(let i=0;i<92;i++){
-   const x=cam.x+(i*.618%1)*viewW,y=cam.y+((i*97+elapsed*(g.fired?680:116))%viewH);
-   ctx.fillStyle='#eaffff91';ctx.fillRect(x,g.side>0?y:2*cam.y+viewH-y,2,g.fired?88:21)
-  }
- }
+ frostGround(w);
  for(const a of en){
   const m=a.iceCast;if(!m)continue;
   if(a.type==='priest'){
@@ -5533,17 +5743,85 @@ function makeStage(){
   }
   for(const b of rim)if(rng()<.46)pine(b.x,b.y,-14,.64+rng()*.74)
  }
+ const sail=panel(12,6,(u,v)=>[u,v*(1-u),.13*Math.sin(Math.PI*u)*Math.sin(Math.PI*v)]);
+ const shard54=primitive(6,[[-1,.75],[-.9,1],[.57,.9],[1,0]],.03,true);
  function glacier(q){
-  place(q.x,q.y,0,1.57,.88);
-  obj(disk,0,0,4,36,28,6,0xbef6ff);
-  for(let i=-1;i<=1;i++){
-   const h=i?46:88;
-   rod(gem,12*i,0,0,34*i,5*i,h,16,0x237acd,.46);
-   rod(gem,12*i,4,5,34*i,9*i,h,12,0x4de4ff,.81);
-   rod(spike,16*i,12,13,34*i,12+i,h+3,5,0xe5ffff,1)
+  const grow=clamp((elapsed-q.born)*3,0,1),z=Math.sin(grow*Math.PI*.5);
+  place(q.x,q.y,1,1.57,1);
+  obj(disk,0,0,4,48,32,6,0x165693);
+  obj(disk,0,0,8,45,28,4,0xadfaff);
+  for(const i of [1,-1,0]){
+   const h=(i?69:115)*z;
+   rod(shard54,i*22,0,1,i*43,0,h,i?14:26,i?0x247dc4:0x1066be,.45);
+   rod(shard54,i*21,6,5,i*43,7,h+4,i?11:21,0x30dfee,.72);
+   rod(spike,i*21+4,12,9,i*43+5,10,h+9,i?6:11,0xedffff,.9);
   }
+  for(let i=-2;i<=2;i++)obj(pebble,16*i,17,11,10,9,8+5*(i%2),0xefffff)
  }
+ function skyWyrm(a,now,pose){
+  const g=a.preview?null:run.wave.gale;
+  const charge=g?clamp((now-g.start)/g.delay,0,1):0;
+  const blink=a.rest>now,up=a.stomp?pose.load:0;
+  const lift=blink?12:30+up*24+Math.sin(now*3)*2;
+  const dark=0x162658,sea=0x2457a6,bright=0x67edff,ivory=0xfff4ce,cold=0xc6ecff;
+  place(a.x,a.y,a.high||0,a.dir,a.preview?.88:1);
+  // Three jointed wing fingers support each scalloped membrane.
+  const beat=blink?-.25:g?.28+charge*.32:Math.sin(now*(a.fly?8:4))*.54;
+  for(const side of [-1,1]){
+   const spread=blink?.69:1,wx=side*63*spread,wy=14,wz=lift+33+beat*24;
+   const tips=[[145,11,37],[128,-38,22],[89,-74,9],[49,-79,-4],[17,-45,-4]]
+    .map(([x,y,z])=>[side*x*spread,y,lift+z+beat*x*.55]);
+   rod(pebble,side*15,2,lift+9,wx,wy,wz,10,sea);
+   rod(disk,side*16,8,lift+16,wx,wy+4,wz+5,4,cold,.4);
+   for(let j=0;j<4;j++){
+    const A=tips[j],B=tips[j+1];
+    const va=A.map((v,k)=>v-[wx,wy,wz][k]),vb=B.map((v,k)=>v-[wx,wy,wz][k]);
+    emit(sail,wx,wy,wz,...va,...vb,0,0,65,j%2?0x357ac7:0x259ed2,.27);
+    rod(point,wx,wy,wz+1,...A,6,dark);
+    rod(point,wx,wy,wz+4,A[0]*1.05,A[1]-3,A[2]+3,3.8,bright,.6);
+   }
+   rod(point,wx,wy,wz,wx+side*12,wy+21,wz+13,6,ivory);
+   for(let j=0;j<2;j++){
+    const y=j?10:-28,h=lift*.65+up*28*j,x=side*(34+3*j);
+    rod(pebble,side*12,y,lift,x,y-6,h+6,12,sea);
+    rod(pebble,x,y-6,h+6,x,y+14,7+up*j*26,9,dark);
+    for(let k=-1;k<=1;k++)rod(point,x+k*5,y+12,10+up*j*26,x+k*9,y+25,3+up*j*26,3,ivory)
+   }
+  }
+  let x=0,y=-22,h=lift;
+  for(let j=1;j<=10;j++){
+   const u=j/10,X=u*32*Math.sin(now*2-3*u),Y=-22-u*106,H=lift*(1-u)+9+6*Math.sin(u*Math.PI);
+   rod(pebble,x,y,h,X,Y,H,20-15*u,sea);
+   rod(spike,X,Y,H+9,X,Y-14,H+34-17*u,8-4*u,bright,.5);
+   x=X;y=Y;h=H
+  }
+  obj(pebble,0,-9,lift,30,44,25,sea);
+  for(let j=0;j<5;j++)obj(gem,0,-31+j*13,lift+21,17,14,12,j%2?bright:0x5986e4,.4);
+  const z=blink?16:42+charge*14+up*12;
+  rod(pebble,0,5,lift,0,41,z,22,sea);
+  obj(helm,0,44,z,26,24,21,0x214995);
+  for(const i of [-1,1]){
+   rod(disk,14*i,40,z+8,29*i,20,z+27,7,0xfaaf31,.48);
+   rod(point,29*i,20,z+27,40*i,0,z+40,7,ivory,.57);
+   for(let j=0;j<3;j++)rod(spike,16*i,35+j*7,z,44*i,2+j*13,z+23-j*9,9,0x84eaff);
+   orb(i*15,59,z+5,8,dark);
+   if(!blink)orb(i*15,62,z+6,5.6,0xff6921,1.64);
+   rod(blade,i*5,63,z+9,i*28,45,z+17,6,cold,.62,4);
+  }
+  const jaw=g?15+charge*6:5;
+  obj(pebble,0,66,z-jaw,17,20,7,0x84cded);
+  obj(pebble,0,68,z-jaw*.5,15,16,jaw*.55,0x381948);
+  obj(pebble,0,66,z+1,19,17,8,0x599acf);
+  for(const i of [-1,1]){
+   orb(i*8,76,z+7,3,dark);
+   rod(point,i*14,75,z,i*15,80,z-13,3.6,ivory)
+  }
+  if(g)orb(0,83,z-10,6+charge*10,bright,1.8);
+  obj(gem,0,42,z+20,7,16,7,0xffb631,.9)
+ }
+
  function polar(a,stride,now,pose){
+  if(a.type==='boss'){skyWyrm(a,now,pose);return}
   const t=a.type,king=t==='boss',owl=t==='priest',bear=t==='caster',fox=t==='archer',turtle=t==='melee';
   const blue=0x195393,deep=0x20264b,ice=0x59deff,white=0xf2fbff,purple=0x734abb;
   const buried=fox&&a.iceCast&&elapsed<a.iceCast.at-.36;
@@ -6129,7 +6407,7 @@ function makeStage(){
    }
    for(const m of models)m.fixed=m.count
   }
-  if(snow)for(const q of run.wave.posts)glacier(q);
+  if(snow){for(const q of run.wave.posts)glacier(q);if(run.wave.tutor)polar(run.wave.tutor,0,elapsed,resting)}
   for(const o of orbs)if(seen(o.x,o.y,20)){
    place(o.x,o.y,0,elapsed*2+o.x);
    const h=10+1.6*Math.sin(o.x+elapsed*3);
@@ -6156,7 +6434,7 @@ function makeStage(){
   distant.length=nearbyActors.length=0;
   const crowded=quality>0||en.length>32;
   for(const a of en){
-   if(!seen(a.x,a.y,120)||(a.type==='melee'&&a.riseAt))continue;
+   if(!seen(a.x,a.y,snow&&a.type==='boss'?210:120)||(a.type==='melee'&&a.riseAt))continue;
    if(crowded&&!a.elite&&!a.captain&&a.type!=='boss'){
     if(dist(a,p)>185)distant.push(a);else nearbyActors.push(a)
    }
@@ -6476,7 +6754,7 @@ function stagePaint(){
  }
  stage.render();
  // Show the contact plane briefly. The moving weapon remains a 3D mesh.
- for(const a of en)if(a.type==='melee'&&a.motion&&seen(a.x,a.y,96)){
+ for(const a of en)if(!snow&&a.type==='melee'&&a.motion&&seen(a.x,a.y,96)){
   const t=(elapsed-a.motion.at)/.18;
   if(t<-.36||t>=1||a.motion.kind==='rush')continue;
   const radius=a.r*(a.captain?3.15:2.42),az=a.motion.dir-.98+.42*t;
@@ -6486,7 +6764,7 @@ function stagePaint(){
  }
  if(p.storm)tempest(stormCue,true);
  for(const a of en)if(a.captain||a.type==='boss')prayerEffect(a);
- for(const a of en)if(!a.riseAt&&!a.captain&&seen(a.x,a.y,110)&&(a.elite||a.hp<a.max||a.type==='boss')){
+ for(const a of en)if(!(snow&&a.type==="boss")&&!a.riseAt&&!a.captain&&seen(a.x,a.y,110)&&(a.elite||a.hp<a.max||a.type==='boss')){
   const lift=((a.type==='boss'?(desert?4.25:3.05):a.type==='caster'?3.84:2.94)+Math.sqrt(1-pitch*pitch)*2.9)/pitch;
   bar(a.x,a.y-a.r*(lift*troopScale(a)+(a.elite?.6:0)),a.r*2,a.hp/a.max,'#ff5168',5)
  }
@@ -6604,6 +6882,7 @@ function drawScene(){if(fitting&&stage){galleryDraw();return}
  if(p.inv>0||p.hp/p.max<.4){ const y=p.y-p.r*((4.55+Math.sqrt(1-pitch*pitch)*2.95)/pitch);
  bar(p.x,y,56,p.hp/p.max,p.hp/p.max<.25?'#ff9653':'#60ec9c',5);
  shape([p.x-5,y-8,p.x+5,y-8,p.x,y-3],'#ffdf7f','#543632',1.3);}
+ if(snow)frostAbove();
  minimap();
 }
 

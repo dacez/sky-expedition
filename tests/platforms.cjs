@@ -12,7 +12,7 @@ function check(touch){
  const addEventListener=(k,f)=>events[k]=f,requestAnimationFrame=noop;
  const Image=class{constructor(){this.complete=true;this.width=this.height=this.naturalWidth=400}};
  const gradient=()=>({addColorStop:noop});
- const methods={createLinearGradient:gradient,createRadialGradient:gradient,
+ const methods={measureText(text){return {width:16*text.length}},createLinearGradient:gradient,createRadialGradient:gradient,
   drawImage(image){if(image.isScene)calls.push('scene')},
   fill(){if(this.fillStyle==='#0076da')calls.push('steel')}};
  const proxy=o=>new Proxy(o,{get:(obj,k)=>k in obj?obj[k]:noop});
@@ -120,18 +120,47 @@ function check(touch){
   checkDesert();
   for(const hero of ['warrior','mage']){
    snow=true;desert=false;start(hero);assert.equal(run.level,1);assert.equal(region(),'极寒雪原');
+   keys.clear();joy.x=joy.y=0;autoStorm=false;p.atk=100;
+   // A first-time player can learn the entire cue without taking damage.
+   const lesson=run.wave,hp=p.hp;
+   assert(lesson.training&&en.length===1&&en[0].type==='melee');
+   hit(en[0],1e6);assert.equal(lesson.posts.length,1);
+   for(let k=0;k<60&&!lesson.gale;k++)step(.04);
+   assert(lesson.gale?.demo&&lesson.gale.goal);
+   assert.equal(iceCover(lesson.gale,lesson.gale.goal),'shield');
+   drawScene();elapsed=lesson.gale.at+.7;iceClock(lesson,.01);
+   assert.equal(p.hp,hp);elapsed+=.5;iceClock(lesson,.01);
+   assert(!lesson.training&&!lesson.tutor);advanceWave();
    for(let i=1;i<4;i++){
     let batches=0;
     while(run.wave.number===i){
      assert(++batches<100);for(const e of en)hit(e,1e10,false,false);
-     advanceWave();assert(run.wave.posts.length<=4)
+     advanceWave();assert(run.wave.posts.length<=3)
     }
    }
    const w=run.wave,b=w.drake;assert(b&&w.alive.size===0);
-   p.inv=0;const hp=p.hp;w.posts=[];icePost(p.x,p.y-74);
-   beginFrost(w,1,b);assert(shelter());elapsed+=2.41;iceClock(w,.01);assert.equal(p.hp,hp);drawScene();assert(stage);elapsed+=.6;iceClock(w,.01);assert(!w.posts.length);
-   const old=b.hp;hit(b,100);assert.equal(old-b.hp,150);hit(b,b.max*.52);elapsed+=3;iceFlight(b,.04);assert.equal(w.side,-1);
-   elapsed+=1.4;iceFlight(b,.04);elapsed+=1.1;iceFlight(b,.04);assert(w.gale);assert(w.posts.length);p.x=w.posts[0].x;p.y=w.posts[0].y-65;assert(shelter());p.x+=165;assert(!shelter());elapsed+=2.5;iceClock(w,.03);assert(p.hp<hp);
+   p.x=p.y=R;b.x=R;b.y=R-320;obs=[];w.posts=[];p.inv=p.shield=0;
+   icePost(R+63,R-96);beginFrost(w,b);
+   const fan=w.gale;
+   assert.equal(iceCover(fan,p),'danger');
+   assert.equal(iceCover(fan,fan.goal),'shield');
+   assert.equal(iceCover(fan,iceXY(fan,45,-20)),'danger');
+   assert.equal(iceCover(fan,iceXY(fan,110,180)),'clear');
+   Object.assign(p,{x:fan.goal.x,y:fan.goal.y});drawScene();assert(stage);
+   elapsed=fan.at+.7;iceClock(w,.01);assert.equal(fan.result,'blocked');assert.equal(p.hp,hp);
+   drawScene();elapsed+=.5;iceClock(w,.01);assert(!w.posts.length);drawScene();
+   const old=b.hp;hit(b,100);assert.equal(old-b.hp,150);
+   // Without turtles the dragon supplies cover. Stepping outside the cone also works.
+   elapsed+=4;p.x=p.y=R;b.x=R+320;b.y=R;beginFrost(w,b);assert(w.gale.goal);
+   p.y+=310;elapsed=w.gale.at+.7;iceClock(w,.01);assert.equal(p.hp,hp);
+   elapsed+=.5;iceClock(w,.01);elapsed+=4;
+   p.y=R;hit(b,b.max*.52);beginFrost(w,b);assert(w.gale.delay<fan.delay);
+   assert.equal(iceCover(w.gale,p),'danger');
+   elapsed=w.gale.at+.01;iceClock(w,.01);assert.equal(p.hp,hp);
+   elapsed+=.55;iceClock(w,.01);assert.equal(p.hp,hp-kingDamage(b));
+   p.inv=0;elapsed+=.55;iceClock(w,.01);assert.equal(p.hp,hp-kingDamage(b));
+   elapsed+=3.51;p.x=b.x-95;iceFlight(b,.04);assert(b.stomp);drawScene();
+   p.x=R;elapsed+=1.3;iceFlight(b,.04);assert(!b.stomp);assert.equal(p.hp,hp-kingDamage(b));
    hit(b,1e20);step(.03);assert.equal(mode,'victory');continueEndless();chooseUpgrade(0);assert.equal(run.wave.number,5);assert.equal(run.wave.alive.size,4);
    beginWave(8);assert(run.wave.drake&&run.wave.alive.size===4);console.log(hero,'ok')
   }
