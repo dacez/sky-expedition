@@ -121,48 +121,60 @@ function check(touch){
   for(const hero of ['warrior','mage']){
    snow=true;desert=false;start(hero);assert.equal(run.level,1);assert.equal(region(),'极寒雪原');
    keys.clear();joy.x=joy.y=0;autoStorm=false;p.atk=100;
-   // A first-time player can learn the entire cue without taking damage.
-   const lesson=run.wave,hp=p.hp;
-   assert(lesson.training&&en.length===1&&en[0].type==='melee');
-   hit(en[0],1e6);assert.equal(lesson.posts.length,1);
-   for(let k=0;k<60&&!lesson.gale;k++)step(.04);
-   assert(lesson.gale?.demo&&lesson.gale.goal);
-   assert.equal(iceCover(lesson.gale,lesson.gale.goal),'shield');
-   drawScene();elapsed=lesson.gale.at+.7;iceClock(lesson,.01);
-   assert.equal(p.hp,hp);elapsed+=.5;iceClock(lesson,.01);
-   assert(!lesson.training&&!lesson.tutor);advanceWave();
-   for(let i=1;i<4;i++){
+   // A damaged turtle retracts, locks its lane, then rolls exactly once.
+   const turtle=en[0];obs=[];turtle.x=R-130;turtle.y=R;
+   assert(en.every(e=>e.type==='melee'));
+   hit(turtle,turtle.hp*.7);const low=turtle.hp;assert(turtle.shell);
+   hit(turtle,10);assert(Math.abs(turtle.hp-low+.3)<1e-6);
+   elapsed+=1.99;snowAI(turtle,.02,130);assert.equal(turtle.x,R-130);drawScene();
+   p.y+=110;const life=p.hp;
+   for(let i=0;i<32;i++){elapsed+=.02;snowAI(turtle,.02,dist(turtle,p))}
+   assert(!turtle.shell&&turtle.x>R);assert.equal(p.hp,life);
+   hit(turtle,1e9);assert(!('posts' in run.wave));
+   function clearStage(i){
     let batches=0;
     while(run.wave.number===i){
-     assert(++batches<100);for(const e of en)hit(e,1e10,false,false);
-     advanceWave();assert(run.wave.posts.length<=3)
+     assert(++batches<120);assert(!en.some(e=>e.type==='priest'));
+     for(const e of en)hit(e,1e10,false,false);
+     advanceWave()
     }
    }
-   const w=run.wave,b=w.drake;assert(b&&w.alive.size===0);
-   p.x=p.y=R;b.x=R;b.y=R-320;obs=[];w.posts=[];p.inv=p.shield=0;
-   icePost(R+63,R-96);beginFrost(w,b);
-   const fan=w.gale;
-   assert.equal(iceCover(fan,p),'danger');
-   assert.equal(iceCover(fan,fan.goal),'shield');
-   assert.equal(iceCover(fan,iceXY(fan,45,-20)),'danger');
-   assert.equal(iceCover(fan,iceXY(fan,110,180)),'clear');
-   Object.assign(p,{x:fan.goal.x,y:fan.goal.y});drawScene();assert(stage);
-   elapsed=fan.at+.7;iceClock(w,.01);assert.equal(fan.result,'blocked');assert.equal(p.hp,hp);
-   drawScene();elapsed+=.5;iceClock(w,.01);assert(!w.posts.length);drawScene();
-   const old=b.hp;hit(b,100);assert.equal(old-b.hp,150);
-   // Without turtles the dragon supplies cover. Stepping outside the cone also works.
-   elapsed+=4;p.x=p.y=R;b.x=R+320;b.y=R;beginFrost(w,b);assert(w.gale.goal);
-   p.y+=310;elapsed=w.gale.at+.7;iceClock(w,.01);assert.equal(p.hp,hp);
-   elapsed+=.5;iceClock(w,.01);elapsed+=4;
-   p.y=R;hit(b,b.max*.52);beginFrost(w,b);assert(w.gale.delay<fan.delay);
-   assert.equal(iceCover(w.gale,p),'danger');
-   elapsed=w.gale.at+.01;iceClock(w,.01);assert.equal(p.hp,hp);
-   elapsed+=.55;iceClock(w,.01);assert.equal(p.hp,hp-kingDamage(b));
-   p.inv=0;elapsed+=.55;iceClock(w,.01);assert.equal(p.hp,hp-kingDamage(b));
-   elapsed+=3.51;p.x=b.x-95;iceFlight(b,.04);assert(b.stomp);drawScene();
-   p.x=R;elapsed+=1.3;iceFlight(b,.04);assert(!b.stomp);assert.equal(p.hp,hp-kingDamage(b));
-   hit(b,1e20);step(.03);assert.equal(mode,'victory');continueEndless();chooseUpgrade(0);assert.equal(run.wave.number,5);assert.equal(run.wave.alive.size,4);
-   beginWave(8);assert(run.wave.drake&&run.wave.alive.size===4);console.log(hero,'ok')
+   clearStage(1);
+   const fox=en.find(a=>a.type==='archer');p.x=p.y=R;fox.x=R-180;fox.y=R;
+   snowAI(fox,.02,180);assert.equal(run.wave.traps.length,1);drawScene();
+   elapsed+=1.2;p.y+=99;iceClock(run.wave,.02);assert.equal(p.hp,life);
+   p.y=R;iceClock(run.wave,.02);assert(p.slowUntil>elapsed&&p.hp<life);
+   assert.equal(run.wave.traps.length,0);assert.equal(fox.x,R-180);
+   clearStage(2);
+   const bear=en.find(a=>a.type==='caster');bear.x=R-220;bear.y=R;bear.dir=0;p.inv=0;
+   snowAI(bear,.02,220);assert(bear.throwAt);drawScene();
+   elapsed+=.66;snowAI(bear,.02,220);assert(bear.chase>elapsed);drawScene();
+   assert.equal(run.wave.snowballs.length,1);
+   elapsed+=.93;iceClock(run.wave,.02);assert(stunned());drawScene();
+   snowAI(bear,.04,220);assert(bear.x>R-215);
+   bear.x=R-65;bear.cd=0;snowAI(bear,.02,65);assert(bear.iceCast);
+   const preSwipe=p.hp;elapsed+=.86;snowAI(bear,.02,65);assert(p.hp<preSwipe);
+   clearStage(3);
+   const w=run.wave,b=w.drake;assert(b&&b.airborne&&en.length===1);
+   p.x=p.y=R;p.inv=p.shield=0;p.hp=p.max;p.thawUntil=0;
+   const hp=b.hp;hit(b,1e9);assert.equal(b.hp,hp);
+   assert(!closestEnemy(9999)&&!targets(9999).length&&!stormTarget(b,9999));
+   const bx=b.x,by=b.y;b.x=p.x+70;b.y=p.y;
+   autoStorm=true;tryAutoStorm();assert(!p.sky&&!p.storm);autoStorm=false;
+   shockArea(p,140,999);assert.equal(b.hp,hp);b.x=bx;b.y=by;
+   function fly(t){elapsed+=t;iceClock(w,t);iceFlight(b,t)}
+   fly(.88);fly(.56);assert(w.snowballs.length===1);drawScene();
+   fly(1.24);assert(stunned()&&b.phase==='dive');drawScene();
+   assert(b.flight.at-p.frozenUntil>.8);fly(.9);assert(!stunned());
+   p.x+=145;fly(.8);assert(!b.airborne&&b.rest>elapsed);assert.equal(p.hp,p.max);
+   drawScene();const old=b.hp;hit(b,100);assert.equal(old-b.hp,150);
+   fly(5.51);assert(b.airborne);fly(.88);fly(.56);
+   p.x=R;fly(1.24);assert(!stunned());fly(1.7);
+   assert.equal(p.hp,p.max-kingDamage(b));fly(.3);assert(dist(b,p)>85);
+   hit(b,1e20);step(.03);assert.equal(mode,'victory');continueEndless();chooseUpgrade(0);
+   assert.equal(run.wave.number,5);assert.equal(run.wave.alive.size,3);
+   beginWave(8);assert(run.wave.drake&&run.wave.alive.size===3);
+   assert(!en.some(e=>e.type==='priest'));console.log(hero,'ok')
   }
   console.log(innerWidth,innerHeight,'3D','passed')
  }
