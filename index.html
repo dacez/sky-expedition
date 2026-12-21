@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.56</title><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.57</title><style>
 :root{--ivory:#fff7d9;--gold:#ffd77e;--navy:#172941;--edge:#8b5831;--pad:clamp(12px,2.6vw,40px);--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#172941;color:var(--ivory);font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -549,6 +549,13 @@ body:has(#overlay:not(.hide) .fitting) #castDock{visibility:hidden}
 #hud #waveInfo.iceMessage.iceSafe{background:#055441f5;border-color:#84ffb5}
 #hud:has(.iceMessage) #combo{display:none}
 @media(max-width:550px){#hud #waveInfo.iceMessage{top:calc(var(--margin) + 68px);padding:6px 10px;font-size:13px}}
+.lands button[data-land=bog]{background:linear-gradient(130deg,#147363,#302451)}
+.lands button[data-land=bog] small{color:#ffd884}
+.lands span{font-size:clamp(12px,1.05vw,15px)}.lands button{gap:2px;padding:4px 1px}
+.lands svg{width:22%;max-width:32px}
+#cover.marsh{filter:hue-rotate(-31deg) saturate(1.12)}
+@media(max-width:410px){.lands svg{display:none}.lands span{text-align:center;font-size:13px}}
+@media(max-height:500px){.lands svg{display:none}.lands button{min-height:36px}.lands span{font-size:12px}}
 </style></head><body>
 <canvas id="game" tabindex="0" aria-label="战场，使用 WASD 或方向键移动"></canvas><div id="cover"></div>
 <div id="hud" class="hide">
@@ -590,6 +597,7 @@ body:has(#overlay:not(.hide) .fitting) #castDock{visibility:hidden}
    <svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="30" cy="11" r="8" fill="#ffe69f"/><path d="M0 32Q10 18 24 27L42 37H0Z" fill="#ffd278"/><path d="M6 36Q30 33 42 20V38H0Z" fill="#e79350"/><path d="M14 33V9M14 26Q5 27 5 21V16M14 21Q22 21 22 17V14" stroke="#8df5ac" stroke-linecap="round" stroke-width="5" fill="none"/></svg>
    <span><small>第二关</small>赤金沙漠</span></button>
   <button type="button" data-land="snow" aria-pressed="false"><svg viewBox="0 0 42 42" aria-hidden="true"><path fill="#82dcff" d="M1 36 12 9l5 10L24 3l17 33Z"/><path fill="white" d="M12 9 6 24l6-5 4 4L24 3l11 21-9-5-3 6-4-6-3 5Z"/></svg><span><small>第三关</small>极寒雪原</span></button>
+  <button type="button" data-land="bog" aria-pressed="false"><svg viewBox="0 0 42 42" aria-hidden="true"><ellipse cx="21" cy="33" rx="20" ry="6" fill="#54ef9b"/><path d="M21 33Q6 21 21 2Q36 21 21 33" fill="#ffe18b"/><path d="M21 33Q3 32 2 12Q20 14 21 33Q22 14 40 12Q39 32 21 33" fill="#ff95c3"/><circle cx="21" cy="24" r="6" fill="#ffaf20"/></svg><span><small>第四关</small>幽暗沼泽</span></button>
  </div>
  <button class="launch" data-role="warrior">开始远征</button>
  <p class="legend"><span class="desktop">WASD / 方向键移动　·　空格释放技能</span><span class="touch">拖动移动　·　点「手动」或「自动」切换大招</span></p>
@@ -848,9 +856,10 @@ function arcLink(from,to,kind,i=0){
  fx.push({magic:'link',sky,hand:!sky&&from===p,x,y,x2:to.x,y2:to.y-18,t:life,life,seed:elapsed*51+i*13});
 }
 function shockArea(o,r,damage,repel=false,seen=null){
+ if(bog&&!seen)seen=new Set();
  for(const e of en){
-  if(e.airborne||e.hp<=0||seen?.has(e)||dist(o,e)>r+e.r||!clear(o,e))continue;
-  if(seen)seen.add(e);
+  if(e.airborne||e.hp<=0||seen?.has(e.pool||e)||dist(o,e)>r+e.r||!clear(o,e))continue;
+  if(seen)seen.add(e.pool||e);
   hit(e,damage,true,false);
   if(repel&&e.lance){e.lance=null;e.castingUntil=0;e.cd=1.4;e.motion=null;e.turnAt=0}
   if(repel&&!e.shell&&!e.captain&&e.type!=='boss'&&e.hp>0){
@@ -870,14 +879,14 @@ function lightning(t,c){
  run.swings++;sound('bolt');
  let from=p,to=t;
  for(let i=0;i<=(fork?.jumps??2)&&to;i++){
-  visited.add(to);arcLink(from,to,'chain',i);
+  visited.add(to.pool||to);arcLink(from,to,'chain',i);
   hit(to,c.damage*(i?(fork?.power??.65):1),true,false);
   if(i===0)magicFlash(to.x,to.y,36,'sparkle');
   if(i===3)proc('shock');
   from=to;to=null;
   let range=c.bounceRange;
   for(const e of en){
-   if(e.airborne||e.hp<=0||visited.has(e))continue;
+   if(e.airborne||e.hp<=0||visited.has(e.pool||e))continue;
    const d=dist(e,from);
    if(d<range&&clear(from,e)){to=e;range=d}
   }
@@ -959,6 +968,333 @@ const FINAL_WAVE=4,companies=['melee','archer','caster'];
 const commanders=[...companies,'priest'];
 // Scale only the artwork. Movement, hit tests and telegraphs stay in world units.
 const troopScale=a=>a.preview||a.type==='boss'?1:a.captain?1.18:a.elite?.9:.82;
+// 幽暗沼泽。果实始终属于场景，携带和吞食都不经过经验吸附逻辑。
+let bog=/[?&]level=4(?:&|$)/.test(window.location?.search||'');
+const marshNames={melee:'长舌蟾',archer:'浮囊蚊',caster:'泥甲鳄',priest:'菌伞怪',boss:'九头蛇'};
+const marshLords={melee:'鼓腹蟾王',archer:'琥珀蚊后',caster:'沉潭鳄母',priest:'幽灯菌王'};
+const coils=['青首 · 三连咬','紫首 · 双道毒潮','金首 · 漩涡合颚'];
+function marshPlan(n,base){
+ const i=run.endless&&n%FINAL_WAVE!==0?2:Math.min(n-1,3);
+ const troops=['melee','archer','caster','priest'].slice(0,Math.min(4,i+2));
+ const chiefs=[['melee'],['melee','caster'],commanders,[]][i];
+ return {...base,troops,chiefs,title:['踩金果免减速 · 拦住粉舌可抢果','紫泥减速 · 小心鳄鱼伏咬','抢下两颗莲果 · 走出毒菇缺口','三首共用血条 · 吞果后攻击金喉'][i],
+  alert:['鼓腹蟾王登场','蟾王与鳄母登场','沼泽四王登场','九头蛇'][i],hint:'让怪物吃果后，追打金色弱点'}
+}
+function lotus(i){
+ const a=i*TAU/3+.12,r=R*.258;
+ return {x:R+r*Math.cos(a),y:R+r*Math.sin(a)}
+}
+function marshStart(w){
+ w.fruit=[];w.mud=[];w.hazards=[];w.root=0;w.nextFruit=elapsed;w.lordAt=elapsed+.8;
+ for(let i=0;i<6;i++){
+  const a=(i+.5)*TAU/6+.12,r=R*(i%2?.51:.17);
+  w.mud.push({x:R+Math.cos(a)*r,y:R+Math.sin(a)*r,r:R*(i%2?.121:.081),end:Infinity})
+ }
+ if(!isSiege())ripen(w)
+}
+function ripen(w){
+ const i=w.root++,q=lotus(i);
+ if(!isSiege()&&dist(q,p)>385){
+  for(let j=0;j<10;j++){
+   const a=(j+i)*2.4,x=p.x+175*Math.cos(a),y=p.y+175*Math.sin(a);
+   if(free(x,y,28)&&!w.fruit.some(f=>Math.hypot(f.x-x,f.y-y)<140)){q.x=x;q.y=y;break}
+  }
+ }
+ w.fruit.push({...q,born:elapsed});w.nextFruit=elapsed+2.4
+}
+const inMud=a=>run.wave.mud.some(q=>q.end>elapsed&&dist(a,q)<q.r);
+const bogPace=a=>a.type==='archer'||a.dryUntil>elapsed||!inMud(a)?1:.8;
+const marshName=e=>(e.captain?marshLords:marshNames)[e.type];
+function marshLine(a,b,q){
+ const x=b.x-a.x,y=b.y-a.y,t=clamp(((q.x-a.x)*x+(q.y-a.y)*y)/(x*x+y*y||1),0,1);
+ return Math.hypot(q.x-a.x-x*t,q.y-a.y-y*t)
+}
+function marshMove(e,q,speed,dt,curve=0){
+ const a=Math.atan2(q.y-e.y,q.x-e.x)+curve;
+ const d=Math.min(dist(e,q),dt*speed*bogPace(e));
+ move(e,Math.cos(a)*d,Math.sin(a)*d);e.dir=a
+}
+function marshZone(q,r,delay,dmg,name,kind='bite',linger=.18){
+ const z={x:q.x,y:q.y,r,at:elapsed+delay,born:elapsed,end:elapsed+delay+linger,dmg,name,kind};
+ run.wave.hazards.push(z);return z
+}
+function marshSpray(e,n){
+ for(let j=0;j<n&&roomForArrow();j++){
+  const a=e.dir+(j-(n-1)*.5)*.23;
+  shots.push({x:e.x,y:e.y,r:8,vx:Math.cos(a)*217,vy:Math.sin(a)*217,life:1.95,enemy:true,damage:e.damage,source:marshName(e)+' · 毒沫',venom:true})
+ }
+}
+function releaseFruit(e){
+ for(const f of run.wave.fruit)if(f.owner===e){
+  if(f.held){f.x=e.x;f.y=e.y;f.born=elapsed-.32}
+  f.owner=null;f.held=false;f.to=null;f.gate=null
+ }
+ e.meal=null
+}
+function takeFruit(f,e){
+ const w=run.wave;
+ if(f.owner){f.owner.full=elapsed+3;releaseFruit(f.owner)}
+ w.fruit.splice(w.fruit.indexOf(f),1);w.nextFruit=Math.max(w.nextFruit,elapsed+1.9);
+ burst(f.x,f.y,'#ffbf13',11);
+ if(e===p){p.dryUntil=elapsed+5;sound('parry');return}
+ if(e.pool){w.snake.eater=e;return}
+ if(e.type==='archer'&&e.captain){
+  for(let i of [-1,1])if(en.length<w.stats.cap&&spawn('archer',false,true)){
+   const baby=en[en.length-1];Object.assign(baby,{x:e.x,y:e.y,young:true,hp:baby.max*.48,max:baby.max*.48});move(baby,36*i,14)
+  }
+ }
+ if(e.type==='melee')marshSpray(e,e.captain?7:4);
+ if(e.type==='caster'){
+  e.roll=elapsed+.65;marshZone(e,91,.64,e.damage*1.25,marshName(e)+' · 翻滚','roll')
+ }
+ if(e.type==='priest'){
+  let gap=0,best=-Infinity;
+  const dots=Array.from({length:10},(_,i)=>({x:e.x+112*Math.cos(i*TAU/10),y:e.y+112*Math.sin(i*TAU/10)}));
+  dots.forEach((q,i)=>{const s=(free(q.x,q.y,27)?500:0)+(inMud(q)?0:300)-dist(q,p)*.25;if(s>best){best=s;gap=i}});
+  dots.forEach((q,i)=>{if(i!==gap&&free(q.x,q.y,14))marshZone(q,27,.86,e.damage,marshName(e)+' · 毒菇','cap',2.6)})
+ }
+ e.rest=elapsed+(e.type==='caster'?.65:.12);e.weak=e.rest+2;e.full=elapsed+7;e.cd=1.1
+}
+function claimFruit(e,f){
+ const w=run.wave;
+ e.meal=f;f.owner=e;f.start=elapsed;f.timeout=elapsed+4.2;
+ if(e.type==='melee')f.at=elapsed+1.16;
+ if(e.type==='priest'){
+  f.at=elapsed+1.52;
+  if(e.captain){
+   const [x,y]=project(e.x+Math.cos(e.dir)*95,e.y+Math.sin(e.dir)*95,32);
+   if(free(x,y,16))f.gate={x,y};
+  }
+ }
+ if(e.captain)w.lordAt=elapsed+(e.type==='archer'?3.4:1.55)
+}
+function feedTick(e,f,dt){
+ if(elapsed>f.timeout){releaseFruit(e);e.full=elapsed+2;return}
+ const fly=e.type==='archer';
+ if(fly||e.type==='caster'){
+  if(!f.held){
+   marshMove(e,f,fly?181:131,dt);
+   if(dist(e,f)>e.r+14)return;
+   if(!fly){takeFruit(f,e);return}
+   f.held=true;f.at=elapsed+(e.captain?3:2.6);f.timeout=f.at+.3;
+  }
+  f.x=e.x;f.y=e.y;
+  if(e.captain){if(elapsed>=f.at)takeFruit(f,e);return}
+  if(!f.to||f.to.hp<=0||f.to.meal||f.to.sucked||f.to.full>elapsed){
+   f.to=en.filter(a=>a.hp>0&&!a.pool&&!a.meal&&!a.sucked&&a.type!=='archer'&&!(a.full>elapsed)&&dist(a,e)<360).sort((a,b)=>dist(a,e)-dist(b,e))[0]
+  }
+  if(f.to){
+   marshMove(e,f.to,98,dt,.48*Math.sin(6*elapsed));
+   if(dist(e,f.to)<f.to.r+16){takeFruit(f,f.to);return}
+  }
+  if(elapsed>=f.at||!f.to){releaseFruit(e);e.full=elapsed+4}
+  return
+ }
+ if(f.gate&&elapsed>f.start+.72){Object.assign(f,f.gate);f.gate=null}
+ e.dir=Math.atan2(f.y-e.y,f.x-e.x);
+ if(elapsed>=f.at)takeFruit(f,e)
+}
+function marshClock(w,dt){
+ w.mud=w.mud.filter(m=>m.end>elapsed);
+ w.hazards=w.hazards.filter(z=>z.end>elapsed);
+ for(const z of w.hazards){
+  if(elapsed<z.at)continue;
+  if(!z.hit&&dist(p,z)<z.r+p.r*.55){hurt(z.dmg,z.name);z.hit=true}
+ }
+ if(w.snake&&w.snake.pool.hp>0)hydraClock(w,dt);
+ else if(!isSiege()&&elapsed>=w.nextFruit&&w.fruit.length<(w.number<3?1:2))ripen(w);
+ for(const f of w.fruit.slice()){
+  if(f.owner?.hp<=0)releaseFruit(f.owner);
+  if(!f.held&&(dist(p,f)<p.r+17||(f.owner?.type==='melee'&&marshLine(f.owner,f,p)<p.r+7&&elapsed>f.start+.2))){
+   takeFruit(f,p);continue
+  }
+  if(isSiege()||f.owner||elapsed-f.born<.75)continue;
+  let next=null,best=Infinity;
+  for(const a of en){
+   if(a.hp<=0||a.sucked?.hp>0||a.young||a.meal||a.full>elapsed||a.roll>elapsed||a.swallow||a.spit||a.strike||a.rest>elapsed||a.captain&&w.lordAt>elapsed)continue;
+   const d=dist(a,f),reach={archer:405,melee:288,caster:206,priest:324}[a.type];
+   if(d>reach||!clear(a,f))continue;
+   const score=d-(a.captain?155:0);
+   if(score<best){next=a;best=score}
+  }
+  if(next)claimFruit(next,f)
+ }
+}
+function marshAI(e,dt,d){
+ const w=run.wave,t=e.type,lord=e.captain,midge=t==='archer',croc=t==='caster';
+ if(e.pool)return;
+ if(e.spit){
+  const s=e.spit,k=clamp((elapsed-s.start)/.68,0,1);
+  move(e,s.x*dt*436,s.y*dt*436);
+  if(!s.hit&&dist(p,e)<e.r+p.r){hurt(e.damage,'鼓腹蟾王 · 蛙群');s.hit=true}
+  if(k>=1)e.spit=null;return
+ }
+ if(e.swallow){
+  const s=e.swallow;
+  for(const a of s.pack)if(a.hp>0)marshMove(a,e,372,dt);
+  if(elapsed>=s.at){
+   s.pack.forEach((a,i)=>{
+    a.sucked=null;
+    if(a.hp<=0)return;
+    const angle=s.aim+(i-(s.pack.length-1)*.5)*.37;
+    a.spit={start:elapsed,x:Math.cos(angle),y:Math.sin(angle)}
+   });
+   e.swallow=null;e.rest=elapsed+.65
+  }
+  return
+ }
+ if(e.sucked?.hp>0||e.rest>elapsed)return;
+ if(e.sucked)e.sucked=null;
+ if(e.meal){e.hidden=false;feedTick(e,e.meal,dt);return}
+ e.cd-=dt;
+ if(e.strike){
+  const z=e.strike;
+  if(elapsed>=z.at){e.strike=null;e.rest=elapsed+.34;e.cd=midge?1.06:.72}
+  return
+ }
+ e.hidden=croc&&inMud(e)&&d>104;
+ if(lord&&elapsed>=w.lordAt&&!(e.signAt>elapsed)&&d<370){
+  if(t==='melee'){
+   const pack=en.filter(a=>a.hp>0&&!a.captain&&!a.meal&&!a.sucked&&!a.spit&&a.type==='melee'&&dist(a,e)<225).slice(0,3);
+   if(pack.length){
+    e.swallow={pack,aim:e.dir,at:elapsed+.86};e.castingUntil=e.swallow.at;
+    for(const a of pack)a.sucked=e;
+    e.signAt=elapsed+5.3;w.lordAt=elapsed+1.45;return
+   }
+  }
+  if(croc){
+   w.mud.push({x:p.x,y:p.y,r:104,end:elapsed+5.2});e.castingUntil=elapsed+.84;e.signAt=elapsed+6.6;w.lordAt=elapsed+1.5
+  }
+ }
+ if(t==='priest'&&d<286&&clear(e,p)){
+  if(e.cd<=0){marshZone(p,46,1.02,e.damage,marshName(e)+' · 孢子','cap',.62);e.cd=3.25}return
+ }
+ const range=croc?103:t==='melee'?71:e.r+p.r+12;
+ if(d>range||!clear(e,p)){pursue(e,dt*bogPace(e)*(midge?1.52:croc?1.36:1));return}
+ if(e.cd<=0){
+  const reach=Math.min(d,croc?81:46);
+  e.strike=marshZone({x:e.x+Math.cos(e.dir)*reach,y:e.y+Math.sin(e.dir)*reach},croc?49:midge?22:31,croc?.68:midge?.36:.46,e.damage,marshName(e),croc?'bite':'jab');
+  e.castingUntil=e.strike.at
+ }
+}
+// Three targetable heads, one pool. Multi-target attacks deduplicate the pool.
+function raiseHydra(w,b){
+ const pool={hp:b.max},heads=[b,{...b},{...b}];
+ const h=w.snake={heads,pool,index:-1,anchor:{x:R,y:R}};
+ heads.forEach((a,i)=>{
+  a.pool=pool;a.slot=i;
+  Object.defineProperty(a,'hp',{get(){return pool.hp},set(v){pool.hp=v},enumerable:true});
+  if(i)en.push(a)
+ });
+ rotateHydra(w,true)
+}
+function rotateHydra(w,first=false){
+ const h=w.snake;
+ h.index=(h.index+1)%3;h.start=elapsed;h.part=0;h.eater=null;h.pull=false;
+ h.rest=0;h.target=null;h.line=null;
+ w.fruit=[];ripen(w);
+ const f=w.fruit[0],a=dist(p,h.anchor)<32?-Math.PI*.5:Math.atan2(p.y-R,p.x-R);
+ h.heads.forEach((q,i)=>{
+  if(first){
+   const angle=a+(i===1?1:i===2?-1:0)*1.26;
+   q.x=R+Math.cos(angle)*190;q.y=R+Math.sin(angle)*190
+  }
+  q.color=h.index;q.weak=0;q.biting=0
+ });
+ h.snatch=dist(h.heads[1],f)<dist(h.heads[2],f)?h.heads[1]:h.heads[2];
+ f.owner=h.snatch;f.start=elapsed;f.at=elapsed+2.18
+}
+function hydraClock(w,dt){
+ const h=w.snake,b=h.heads[0],t=elapsed-h.start,f=w.fruit[0];
+ if(h.rest&&elapsed>=h.rest){rotateHydra(w);return}
+ if(f&&t>=2.18){
+  if(dist(p,f)<p.r+17)takeFruit(f,p);
+  else if(dist(h.snatch,f)<60)takeFruit(f,h.snatch);
+  else w.fruit=[]
+ }
+ const theta=dist(p,h.anchor)<32?-Math.PI*.5:Math.atan2(p.y-R,p.x-R);
+ for(const q of h.heads){
+  // The head may extend beyond the ring, but the body stays in the pool.
+  const a=theta+(q.slot===1?1:-1)*(q.slot ? 1.1 : 0);
+  const r=clamp(dist(p,h.anchor)-(q.slot?48:86),q.slot?170:135,498);
+  let goal={x:R+Math.cos(a)*r,y:R+Math.sin(a)*r},speed=325;
+  if(f&&q===h.snatch){
+   const face=Math.atan2(f.y-R,f.x-R);
+   goal={x:f.x-49*Math.cos(face),y:f.y-49*Math.sin(face)};
+   speed=Math.max(350,dist(q,goal)/Math.max(.03,1.98-t))
+  }
+  else if(q===h.eater&&h.rest){goal=h.shore;speed=540}
+  else if(!q.slot&&h.target&&elapsed<h.target.at+.18){
+   if(elapsed>h.target.at-.24){
+    const v=Math.atan2(q.y-h.target.y,q.x-h.target.x);
+    goal={x:h.target.x+Math.cos(v)*52,y:h.target.y+Math.sin(v)*52};speed=1350
+   }else speed=165
+  }
+  else if(q.slot&&dist(p,h.anchor)>460){goal={x:p.x+Math.cos(a+Math.PI)*130,y:p.y+Math.sin(a+Math.PI)*130}}
+  const [x,y]=project(goal.x,goal.y,q.r);
+  const d=Math.hypot(x-q.x,y-q.y),k=Math.min(1,speed*dt/(d||1));
+  if(free(x,y,q.r)&&free(q.x+(x-q.x)*k,q.y+(y-q.y)*k,q.r)){q.x+=(x-q.x)*k;q.y+=(y-q.y)*k}
+  else if(dist(p,q)>124)pursue(q,dt*1.55);
+  const face=q===h.snatch&&f?f:!q.slot&&h.target?h.target:p;
+  q.dir=Math.atan2(face.y-q.y,face.x-q.x)
+ }
+ function finishMove(){
+  h.pull=false;h.target=null;h.rest=elapsed+(h.eater?3:1.5);
+  if(!h.eater)return;
+  const e=h.eater;e.weak=h.rest;
+  // An area hit intersecting the throat and another head should count the stronger hit.
+  en.splice(en.indexOf(e),1);en.unshift(e);
+  h.shore={x:e.x,y:e.y};
+  let score=Infinity;
+  for(let j=0;j<20;j++){
+   const a=j*TAU/20,q={x:p.x+Math.cos(a)*96,y:p.y+Math.sin(a)*96};
+   if(free(q.x,q.y,e.r)&&clear(p,q)&&!inMud(q)&&dist(q,e)<score){h.shore=q;score=dist(q,e)}
+  }
+ }
+ if(h.rest)return;
+ if(h.index===0){
+  if(h.part<3&&t>=.84+h.part*.93){
+   h.target=marshZone(p,66,.7,b.damage*.69,'九头蛇 · 第'+(h.part+1)+'咬');
+   b.biting=h.target.at;h.part++;sound('boss')
+  }
+  if(h.part===3&&t>3.58)finishMove()
+ }else if(h.index===1){
+  if(t>=1.43&&!h.line)h.line={x:b.x,y:b.y,a:b.dir};
+  if(h.line&&h.part<12&&t>=2.31+h.part*.105){
+   const {x,y,a}=h.line;
+   for(const i of [-1,1]){
+    const d=49+h.part*48,s=i*(92+d*.095);
+    marshZone({x:x+Math.cos(a)*d-Math.sin(a)*s,y:y+Math.sin(a)*d+Math.cos(a)*s},h.eater?65:47,.29,b.damage*.58,'九头蛇 · 毒潮','venom',1.4)
+   }
+   h.part++
+  }
+  if(t>3.96)finishMove()
+ }else{
+  h.pull=t>.92&&t<3.48;
+  if(h.pull){
+   const side=dist(p,h.heads[1])<=dist(p,h.heads[2])?1:2;
+   const amount=h.eater?.slot===side?0:(h.eater?66:121);
+   const [x,y]=unit(R-p.x,R-p.y);if(dist(p,h.anchor)>16)move(p,x*dt*amount,y*dt*amount)
+  }
+  if(t>=2.36&&!h.target){
+   const d=dist(p,h.anchor),k=d?Math.max(0,d-52)/d:0;
+   h.target=marshZone({x:R+(p.x-R)*k,y:R+(p.y-R)*k},107,1.09,b.damage,'九头蛇 · 合颚');
+   b.biting=h.target.at
+  }
+  if(t>3.68)finishMove()
+ }
+}
+function marshCaption(w){
+ const h=w.snake;
+ if(h){
+  if(h.rest)return h.eater?'金喉暴露 · 伤害 +50%':'趁现在反击！';
+  return ['三连咬 · 连续移动','毒潮 · 走两道毒液中间',h.eater?'金喉一侧没有吸力':'漩涡 · 向外跑'][h.index]
+ }
+ if(p.dryUntil>elapsed)return '踏泥如飞 · '+Math.ceil(p.dryUntil-elapsed)+' 秒';
+ if(inMud(p))return '陷入淤泥 · 减速 20%';
+ return w.fruit.some(f=>f.held&&f.owner?.captain)?'打断蚊后孵卵！':''
+}
+
 let desert=/[?&]level=2(?:&|$)/.test(window.location?.search||'');
 let snow=/[?&]level=3(?:&|$)/.test(window.location?.search||'');
 const iceNames={melee:'冰背龟',archer:'掘雪狐',caster:'碎冰熊',boss:'冰霜巨龙'};
@@ -1154,8 +1490,8 @@ function snowAI(e,dt,d){
  if(e.cd<=0)paw(e)
 }
 
-const region=()=>snow?'极寒雪原':desert?'赤金沙漠':'翡翠森林';
-const bossName=()=>snow?'冰霜巨龙':desert?'牛头人酋长':'熔岩石王';
+const region=()=>bog?'幽暗沼泽':snow?'极寒雪原':desert?'赤金沙漠':'翡翠森林';
+const bossName=()=>bog?'九头蛇':snow?'冰霜巨龙':desert?'牛头人酋长':'熔岩石王';
 const sandNames={melee:'牛头人',archer:'半人马',caster:'雷霆蜥蜴',priest:'萨满法师'};
 const sandChiefs={melee:'蛮斧统领',archer:'逐日枪骑',caster:'雷蜥之王',priest:'大萨满'};
 const sandSkills={melee:'蛮牛冲锋',archer:'折返冲锋',caster:'双重雷网',priest:'嗜血战鼓'};
@@ -1166,7 +1502,7 @@ const forestChiefs={
  priest:{name:'翡翠牧师',color:'#70ffb4',hp:3.35}
 };
 
-const captains=Object.fromEntries(Object.entries(forestChiefs).map(([t,c])=>[t,{...c,get name(){return snow?(iceKings[t]||''):desert?sandChiefs[t]:c.name}}]));
+const captains=Object.fromEntries(Object.entries(forestChiefs).map(([t,c])=>[t,{...c,get name(){return bog?marshLords[t]:snow?(iceKings[t]||''):desert?sandChiefs[t]:c.name}}]));
 const isSiege=()=>run?.wave?.number%FINAL_WAVE===0;
 function waveStats(){
  const w=CONFIG.waves,c=CONFIG.endless,n=run?.wave?.number||1;
@@ -1178,8 +1514,8 @@ function waveStats(){
  return {
   count:useStageCounts?w['count'+i]:Math.max(3,Math.round(54*Math.min(c.rateMax,c.rateStart+c.ratePerMinute*(later-1)))),
   cap:useStageCounts?Math.min(CONFIG.game.maxEnemies,Math.max(8,Math.floor(w['cap'+i]))):CONFIG.game.maxEnemies,
-  hp:(snow||desert?2:1)*1.30**completed,
-  damage:(snow||desert?2:1)*1.15**completed,
+  hp:(bog||snow||desert?2:1)*1.30**completed,
+  damage:(bog||snow||desert?2:1)*1.15**completed,
   speed:Math.min(c.speedMax,1+w.speedIncrease*t+c.speedPerMinute*later)
  }
 }
@@ -1216,9 +1552,10 @@ function beginWave(number){
  run.kingSlain=false;
  const siege=number%FINAL_WAVE===0;
  const base=siege?formations[FINAL_WAVE-1]:run.endless?endlessFormation:formations[number-1];
- const plan=snow?icePlan(number,base):desert?{...base,...(siege?sandPlans[3]:run.endless?{title:'沙海四将 · 全员出击'}:sandPlans[number-1])}:base;
+ const plan=bog?marshPlan(number,base):snow?icePlan(number,base):desert?{...base,...(siege?sandPlans[3]:run.endless?{title:'沙海四将 · 全员出击'}:sandPlans[number-1])}:base;
  const w=run.wave={traps:[],snowballs:[],number,plan,start:elapsed,castIndex:0,leaders:0,arrived:false,retry:0,reinforce:0,
   roster:{},alive:new Set(),summonAt:elapsed+summonPeriod};
+ if(bog)marshStart(w);
  w.stats=waveStats();w.total=w.reserve=w.stats.count;
  const title=(run.endless?'无限 · ':number===1?region()+' · ':'')+'第 '+number+' 波';
  if(siege)waveNotice(title+' · '+bossName(),plan.title);
@@ -1249,6 +1586,11 @@ function addTroops(amount,cap){
   let type=null;
   if(types.length===1)type=types[0];
   else if(types.length===2)type=Math.random()<.17?types[1]:types[0];
+  if(bog){
+   const pick=Math.random();
+   type=types.length===2?(pick<.22?'archer':'melee'):
+    pick<.13&&types.length===4?'priest':pick<.35?'caster':pick<.53?'archer':'melee'
+  }
   if(desert&&types.length===3&&((j===0&&!en.some(e=>e.type==='priest'&&!e.captain))||Math.random()<.045))type='priest';
   if(!spawn(type,false,true,false))break
  }
@@ -1262,6 +1604,7 @@ function advanceSiege(w,stats){
   if(!formation(['boss',...troops])||!formation(chiefs,true)){
    en.length=start;w.retry=elapsed+.25;return
   }
+  if(bog)raiseHydra(w,en[start]);
   if(snow){
    w.drake=en[start];w.round=0;liftDragon(w.drake,true);run.noticeUntil=Math.min(run.noticeUntil,elapsed+1.25)
   }
@@ -1279,7 +1622,7 @@ function advanceSiege(w,stats){
    rise(leader);w.reinforce=elapsed+3
   }
  }
- if(!desert&&!snow&&elapsed+1e-7>=w.summonAt){
+ if(!bog&&!desert&&!snow&&elapsed+1e-7>=w.summonAt){
   const missing=commanders.filter(t=>!w.alive.has(t));
   if(missing.length){
    if(!formation(missing,true)){w.retry=elapsed+.25;return}
@@ -1289,9 +1632,10 @@ function advanceSiege(w,stats){
  }
  if(elapsed+1e-7>=w.reinforce){
   // Leave room for the next summons, even at the enemy cap.
-  const cap=desert||snow?stats.cap:stats.cap-(commanders.length-w.alive.size);
+  const cap=bog||desert||snow?stats.cap:stats.cap-(commanders.length-w.alive.size);
   const count=Math.max(3,Math.round(CONFIG.waves.bossRate*3));
-  if(en.length+3<=cap&&formation(companies))addTroops(count-3,cap);
+  const reinforcements=bog?w.plan.troops:companies;
+  if(en.length+reinforcements.length<=cap&&formation(reinforcements))addTroops(count-reinforcements.length,cap);
   w.reinforce=elapsed+3
  }
 }
@@ -1902,7 +2246,7 @@ function offerRelics(){
  for(const o of orbs)o.magnet=true;
  const {bane,bolt,tide}=run.relics;
  options=[
-  {kind:'relic',k:'bane',n:'破王刃',color:'ruby',effect:'对首领和'+(snow?'巨龙':desert?'酋长':'石王')+'<br>造成额外伤害',stat:'伤害 ×'+num(baneFactor(bane+1)),unit:'每阶再增 45%'},
+  {kind:'relic',k:'bane',n:'破王刃',color:'ruby',effect:'对首领和'+(bog?'九头蛇':snow?'巨龙':desert?'酋长':'石王')+'<br>造成额外伤害',stat:'伤害 ×'+num(baneFactor(bane+1)),unit:'每阶再增 45%'},
   {kind:'relic',k:'bolt',n:'鸣雷晶',color:'azure',effect:'每击杀 8 敌<br>落雷轰击近敌',stat:pct(boltFactor(bolt+1))+' 群伤',unit:'爆炸半径 140'},
   {kind:'relic',k:'tide',n:'潮汐盾',color:'jade',effect:'每层抵挡一次<br>受到的伤害',stat:'储存 '+(tide+1)+' 层',unit:'每 12 秒补 1 层'}
  ];
@@ -1946,7 +2290,7 @@ function relicSummary(result=false){
  if(r.bolt)info.push('鸣雷晶 '+r.bolt+' 阶'+(result?'':'（'+Math.min(boltCost,run.boltKills)+'/8）'));
  if(r.tide)info.push('潮汐盾 '+run.charges+'/'+r.tide);
  const lines=[];
- if(run.endless)lines.push('无限远征 · 击败'+(snow?'巨龙':desert?'酋长':'石王')+' '+run.kings+' 次 · '+(result&&run.record>run.previous?'新纪录':'最高')+'第 '+run.record+' 波');
+ if(run.endless)lines.push('无限远征 · 击败'+(bog?'九头蛇':snow?'巨龙':desert?'酋长':'石王')+' '+run.kings+' 次 · '+(result&&run.record>run.previous?'新纪录':'最高')+'第 '+run.record+' 波');
  if(info.length)lines.push(info.join('　'));
  return lines.length?'<div class="relicSummary">'+lines.join('<br>')+'</div>':''
 }
@@ -1960,7 +2304,7 @@ function levelUp(){
 function showDeck(relic){
  const title=options.length+' 选 1';
  $('overlay').innerHTML='<section class="upgradePanel'+(relic?' relicDeck':'')+'" role="dialog" aria-modal="true" aria-labelledby="pickTitle" aria-describedby="pickHelp">'+
-  '<header><div class="deckLevel">' + (relic?'第 '+run.wave.number+' 波 · '+(snow?'巨龙':desert?'酋长':'石王')+'已破':run.preview?'选牌试玩':'升至 '+run.level+' 级') + '</div><h1 id="pickTitle">'+(relic?(desert?'酋长遗物':'石王遗物'):'升级强化')+' <b>'+title+'</b></h1></header>'+
+  '<header><div class="deckLevel">' + (relic?'第 '+run.wave.number+' 波 · '+(bog?'九头蛇':snow?'巨龙':desert?'酋长':'石王')+'已破':run.preview?'选牌试玩':'升至 '+run.level+' 级') + '</div><h1 id="pickTitle">'+(relic?(desert?'酋长遗物':'石王遗物'):'升级强化')+' <b>'+title+'</b></h1></header>'+
   '<div class="upgradeCards">'+options.map(upgradeCard).join('')+'</div>'+
   '<p id="pickHelp">' + (relic?'本局可叠加 · 选定后进入第 '+(run.wave.number+1)+' 波':run.preview?'点一张牌试试，正式开局时重置':'只选一项，点一张牌继续战斗') + '</p></section>';
  $('overlay').classList.remove('hide');sound('level');hud()
@@ -2174,6 +2518,13 @@ function map(){
   if(obs.some(t=>o.verts.some(v=>blocks(v.x,v.y,gap,t))||t.verts.some(v=>blocks(v.x,v.y,gap,o))))return;
   obs.push(o)
  }
+ if(bog){
+  for(let i=0;i<7;i++){
+   const a=i*TAU/7+.2,d=i%2?608:697;
+   site('willow',1000+Math.cos(a)*d,1000+Math.sin(a)*d,87,62,a+.66,21+i)
+  }
+  return
+ }
  if(snow){
   for(const j of [-1,1])for(let i=0;i<3;i++)site('summit',1000+j*(i===1?370:502),560+i*420,108,71,j*.65,4+i);
   return
@@ -2293,12 +2644,14 @@ function burst(x,y,c,n=6){
  const count=Math.min(3,Math.max(1,Math.round(n*.33)),left);
  for(let i=0;i<count;i++){let a=rand(0,6.28),v=rand(15,48);fx.push({particle:true,x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.32,c});}}
 function hit(e,d,canCrit=false,canShock=true){if(mode==='end'||e.hp<=0||e.stone||e.airborne)return false;
+ if(bog&&e.weak>elapsed&&!(e.rest>elapsed))d*=1.5;
  if(e.shell&&!e.shell.launched)d*=.03;
  if((e.captain||e.type==='boss')&&run.relics.bane)d*=baneFactor(run.relics.bane);
  if(e.type==='boss'){d*=1-kingArmor()/100;if(snow&&e.rest>elapsed)d*=1.5}
  let crit=canCrit&&!e.w&&Math.random()<critRate();if(crit){d*=critPower();run.critHits++;if(CONFIG.feedback.critNumbers&&elapsed-lastCritVisual>=.18&&fx.filter(f=>f.crit).length<4){lastCritVisual=elapsed;fx.push({crit:true,x:e.x,y:e.y-e.r-12,vy:-20,vx:0,t:.55,n:Math.round(d)});}}if(!e.w)run.dealt+=Math.min(e.hp,d);e.hp-=d;
  if(snow&&e.type==='melee'&&!e.shelled&&e.hp>0&&e.hp<=e.max*.35)turtleShell(e);
  sound(crit?'crit':'hit');if(e.hp<=0&&!e.w){
+ if(bog&&e.meal)releaseFruit(e);
  if(desert&&e.type==='melee'&&!e.revivalSpent){fallBrave(e);return crit}
  if(e===run.wave.bull&&!e.revivalSpent){kneel(e);return crit}
  if(snow&&e.type==='boss'){run.wave.drake=null;run.wave.snowballs=run.wave.snowballs.filter(a=>!a.dragon)}
@@ -2321,11 +2674,11 @@ function detonate(b){
  if(fx.filter(f=>f.shock).length<9)fx.push({shock:true,x:b.x,y:b.y,r:b.r,t:.32});
  sound('blast');
  for(const target of en){
-  if(target.airborne||target.hp<=0||target.blastUntil>elapsed)continue;
+  if(target.airborne||target.hp<=0||(target.pool||target).blastUntil>elapsed)continue;
   const d=dist(b,target);
   if(d>b.r+target.r||!clear(b,target))continue;
   // Overlapping explosions from a single cluster can't multiply boss damage.
-  target.blastUntil=elapsed+.09;
+  (target.pool||target).blastUntil=elapsed+.09;
   hit(target,b.damage,false,false);
   if(target.hp<=0&&d>best){relay=target;best=d}
  }
@@ -2356,8 +2709,8 @@ function moveSword(s,dt){
   s.x+=s.ux*dx;s.y+=s.uy*dx;s.travel+=dx;
   if(!inside(s.x,s.y)||blockAt(s.x,s.y,4))return false;
   for(const e of en){
-   if(e.airborne||e.hp<=0||Math.abs(s.x-e.x)>e.r+12||Math.abs(s.y-e.y)>e.r+12||s.struck.has(e)||dist(s,e)>e.r+12||!clear(s,e))continue;
-   s.struck.add(e);hit(e,s.damage);
+   if(e.airborne||e.hp<=0||Math.abs(s.x-e.x)>e.r+12||Math.abs(s.y-e.y)>e.r+12||s.struck.has(e.pool||e)||dist(s,e)>e.r+12||!clear(s,e))continue;
+   s.struck.add(e.pool||e);hit(e,s.damage);
    if(CONFIG.feedback.particles&&s.struck.size<=6)fx.push({spark:true,x:e.x,y:e.y-12,t:.13,a:s.a})
   }
   if(CONFIG.skillRules.projectileParry)for(const q of shots)
@@ -2385,7 +2738,7 @@ function targets(range){return en.filter(e=>!e.airborne&&e.hp>0&&dist(p,e)<=rang
 function parry(s){if(!s.enemy||s.life<=0)return false;s.life=0;run.parries++;burst(s.x,s.y,'#f5bd39',5);sound('parry');return true;}
 function inSector(origin,q,r,reach,a,half){let d=dist(origin,q),delta=Math.atan2(Math.sin(Math.atan2(q.y-origin.y,q.x-origin.x)-a),Math.cos(Math.atan2(q.y-origin.y,q.x-origin.x)-a));return d<=reach+r&&Math.abs(delta)<=half+Math.asin(Math.min(1,r/Math.max(d,1)));}
 function parryDuringSwing(s){if(!CONFIG.skillRules.projectileParry||!s.enemy||s.life<=0)return false;if(p.storm&&dist(p,s)<=p.storm.range+s.r&&clear(p,s))return parry(s);for(let f of fx){if(f.slash&&f.t>.10&&inSector(f,s,s.r,f.range,f.a,f.half)&&clear(f,s))return parry(s);}return false;}
-function slash(a,reach,half,damage,baseReach=reach,falloff=1,canCrit=true,spin=false){let count=0,crit=false;for(let e of en){if(e.airborne||e.hp<=0||!inSector(p,e,e.r,reach,a,half)||!clear(p,e))continue;count++;
+function slash(a,reach,half,damage,baseReach=reach,falloff=1,canCrit=true,spin=false){let count=0,crit=false,poolHit=false;for(let e of en){if(e.airborne||e.hp<=0||!inSector(p,e,e.r,reach,a,half)||!clear(p,e))continue;if(e.pool){if(poolHit)continue;poolHit=true}count++;
  if(CONFIG.feedback.particles&&count<5)fx.push({spark:true,x:e.x,y:e.y-e.r,t:.16,a});
  if(hit(e,damage*(inSector(p,e,e.r,baseReach,a,half)?1:falloff),canCrit))crit=true;}const contacts=count;if(CONFIG.skillRules.projectileParry)for(let s of shots)if(s.enemy&&s.life>0&&inSector(p,s,s.r,reach,a,half)&&clear(p,s)&&parry(s))count++;fx.push({slash:true,spin,x:p.x,y:p.y,a,range:reach,half,t:spin?.30:.23,primary:!!p.cut&&p.cut.a===a&&reach===runStats().range});return {count,crit,contacts};}
 // Let the animation reach the contact pose before committing the hit.
@@ -2433,8 +2786,9 @@ function applyCut(c,a,far,half,back,follow){
 function stormTick(){
  let st=p.storm;if(!st)return;
  st.ticks++;if(st.ticks%2===1&&st.ticks>1)sound('storm');
- let sparks=0;
+ let sparks=0,poolHit=false;
  for(let e of en)if(stormTarget(e,st.range)){
+  if(e.pool){if(poolHit)continue;poolHit=true}
   if(CONFIG.feedback.particles&&sparks++<4)fx.push({spark:true,x:e.x,y:e.y-e.r,t:.13,a:Math.atan2(e.y-p.y,e.x-p.x)+st.ticks*.7});
   hit(e,st.damage,true)
  }
@@ -2789,7 +3143,7 @@ function roomForArrow(){
  for(const s of shots)if(s.enemy&&s.life>0&&++n>=CONFIG.waves.maxEnemyShots)return false;
  return n<CONFIG.waves.maxEnemyShots
 }
-function step(dt,refresh=true){let g=CONFIG.game;elapsed+=dt;run.comboT=Math.max(0,run.comboT-dt);if(!run.comboT)run.combo=0;run.skillLock=Math.max(0,run.skillLock-dt);run.healBudget=Math.min(CONFIG.upgrades.healPerSecondCap,run.healBudget+CONFIG.upgrades.healPerSecondCap*dt);warningCD=Math.max(0,warningCD-dt);p.cd=Math.max(0,p.cd-dt);if(!p.storm&&!isMage())p.shield=0;p.inv=Math.max(0,p.inv-dt);p.atk-=dt;let dx=joy.x+(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),dy=joy.y+(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);if(!stunned()&&Math.hypot(dx,dy)>.07){let [x,y]=unit(dx,dy/pitch);const pace=p.speed*(p.slowUntil>elapsed?.55:1);move(p,x*pace*dt,y*pace*dt);p.dir=Math.atan2(y,x);if(desert)run.wave.heading=p.dir;}else if(desert)run.wave.heading=null;updateCamera(dt);
+function step(dt,refresh=true){let g=CONFIG.game;elapsed+=dt;run.comboT=Math.max(0,run.comboT-dt);if(!run.comboT)run.combo=0;run.skillLock=Math.max(0,run.skillLock-dt);run.healBudget=Math.min(CONFIG.upgrades.healPerSecondCap,run.healBudget+CONFIG.upgrades.healPerSecondCap*dt);warningCD=Math.max(0,warningCD-dt);p.cd=Math.max(0,p.cd-dt);if(!p.storm&&!isMage())p.shield=0;p.inv=Math.max(0,p.inv-dt);p.atk-=dt;let dx=joy.x+(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),dy=joy.y+(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);if(!stunned()&&Math.hypot(dx,dy)>.07){let [x,y]=unit(dx,dy/pitch);const pace=p.speed*(bog?bogPace(p):1)*(p.slowUntil>elapsed?.55:1);move(p,x*pace*dt,y*pace*dt);p.dir=Math.atan2(y,x);if(desert)run.wave.heading=p.dir;}else if(desert)run.wave.heading=null;updateCamera(dt);
 if(stunned()){
  // Keep existing projectiles and cooldowns moving. Input stays bound for recovery.
  p.shield=Math.max(0,p.shield-dt)
@@ -2799,8 +3153,8 @@ else{
  tryAutoStorm();
  if(!p.storm)combatTick()
 }
-passiveTick(dt);relicTick();advanceWave();if(snow)iceClock(run.wave,dt);buildGrid();
-for(let e of en){if(e.hp<=0)continue;let c=CONFIG[e.type],d=dist(e,p),x=(p.x-e.x)/(d||1),y=(p.y-e.y)/(d||1);e.dir=Math.atan2(y,x);if(snow){if(e.type==='boss')iceFlight(e,dt);else snowAI(e,dt,d);continue}if(e.type==='boss'){advanceBoss(e,dt);continue}if(desert){sandAI(e,dt,d,x,y);continue}if(e.captain){leadCompany(e,dt);continue}
+passiveTick(dt);relicTick();advanceWave();if(bog)marshClock(run.wave,dt);if(snow)iceClock(run.wave,dt);buildGrid();
+for(let e of en){if(e.hp<=0)continue;let c=CONFIG[e.type],d=dist(e,p),x=(p.x-e.x)/(d||1),y=(p.y-e.y)/(d||1);if(bog&&e.pool)continue;e.dir=Math.atan2(y,x);if(bog){marshAI(e,dt,d);continue}if(snow){if(e.type==='boss')iceFlight(e,dt);else snowAI(e,dt,d);continue}if(e.type==='boss'){advanceBoss(e,dt);continue}if(desert){sandAI(e,dt,d,x,y);continue}if(e.captain){leadCompany(e,dt);continue}
  advanceTroop(e,dt,d,x,y)
 }
 if(shots.some(s=>!s.enemy&&s.life>0))buildGrid();
@@ -2862,9 +3216,9 @@ function hud(){
  const exposed=isSiege()&&!run.kingSlain&&w.arrived&&!w.alive.size;
  $('waveInfo').classList.toggle('exposed',exposed);
  const bull=w.bull;
- const frost=snow&&iceCaption(w);
+ const frost=bog?marshCaption(w):snow&&iceCaption(w);
  $('waveInfo').classList.toggle('iceMessage',!!frost);
- $('waveInfo').classList.toggle('iceSafe',w.drake?.phase==='ground'&&!stunned());
+ $('waveInfo').classList.toggle('iceSafe',(w.drake?.phase==='ground'&&!stunned())||(bog&&!!(p.dryUntil>elapsed||w.snake?.rest)));
  $('waveInfo').classList.toggle('iceWarn',!!(w.snowballs.length||w.drake?.phase==='dive'||(!w.drake&&frost)));
  const info=frost?frost:
 stunned()?'眩晕 · '+(p.stunUntil-elapsed).toFixed(1)+' 秒':
@@ -2889,7 +3243,7 @@ stunned()?'眩晕 · '+(p.stunUntil-elapsed).toFixed(1)+' 秒':
  chiefHud(w,boss);
  $('bossbar').hidden=!boss;
  if(boss){
-  label('kingTitle',snow?bossName()+(boss.airborne?' · 空中无敌':' · 落地可攻击'):
+  label('kingTitle',bog?'九头蛇 · '+coils[w.snake.index]:snow?bossName()+(boss.airborne?' · 空中无敌':' · 落地可攻击'):
 bull?bossName()+(bull.riseAt?' · 复活中':bull.raging?' · 狂怒':' · 可复活 1 次'):(boss.raging?'狂暴石王':bossName())+(kingArmor()?' · 攻 +'+kingBonus()+'% · 减伤 '+kingArmor()+'%':exposed?' · 全力进攻':''));
   $('bossbar').classList.toggle('angry',!!boss.raging);
   $('bossbar').classList.toggle('rising',!!boss.riseAt);
@@ -2916,7 +3270,7 @@ function badge(k){
  if(isMage())k=({storm:'critMultiplier',shock:'frequency',back:'pickup',follow:'shock',damage:'follow'})[k]||k;
  return '<svg viewBox="0 0 36 36" aria-hidden="true"><path fill-rule="evenodd" d="'+(shapes[k]||shapes.hp)+'"/></svg>';
 }
-const recordKey=role=>(snow?'sky-snow53-':desert?'sky-sands50-':'sky-best47-')+role;
+const recordKey=role=>(bog?'sky-bog57-':snow?'sky-snow53-':desert?'sky-sands50-':'sky-best47-')+role;
 function bestOf(role){
  try{return Math.max(0,parseInt(localStorage.getItem(recordKey(role)),10)||0)}catch{return 0}
 }
@@ -2931,8 +3285,8 @@ function selectHero(role){
  selectedHero=role;
  const m=role==='mage',panel=$('overlay');
  $('cover').classList.toggle('constellation',m&&!desert);
- $('cover').classList.toggle('dune',desert);$('cover').classList.toggle('frozen',snow);
- for(const el of panel.querySelectorAll?.('[data-land]')||[])el.setAttribute('aria-pressed',String(el.dataset.land===(snow?'snow':desert?'desert':'forest')));
+ $('cover').classList.toggle('marsh',bog);$('cover').classList.toggle('dune',desert);$('cover').classList.toggle('frozen',snow);
+ for(const el of panel.querySelectorAll?.('[data-land]')||[])el.setAttribute('aria-pressed',String(el.dataset.land===(bog?'bog':snow?'snow':desert?'desert':'forest')));
  for(const el of panel.querySelectorAll?.('[data-pick]')||[])el.setAttribute?.('aria-pressed',String(el.dataset.pick===role));
  const launch=panel.querySelector?.('.launch');
  if(launch?.dataset)launch.dataset.role=role;
@@ -2952,7 +3306,7 @@ function buildLabel(){return gameVersion+(stage?' · 3D':' · 需要 WebGL 2')}
 function updateStamp(){
  if(mode==='menu'&&$('buildStamp'))label('buildStamp',buildLabel())
 }
-function showConfig(){mode='config';$('overlay').innerHTML='<div class="panel configPanel"><h2>统一数值配置</h2><p>翡翠森林按下方基础数值开局。赤金沙漠和极寒雪原的敌人生命和伤害均为 2 倍。每波生命增加 30%，物理和法术伤害增加 15%，未出场的波次也计入。<br>下方修改从下一局生效，时间单位为秒。</p><form id="configForm">'+Object.entries(CONFIG).map(([group,values])=>'<fieldset><legend>'+LABELS[group][0]+'</legend><div class="configGrid">'+Object.entries(values).map(([key,value],i)=>'<label>'+LABELS[group][i+1]+'<input type="number" required step="any" data-group="'+group+'" data-key="'+key+'" value="'+value+'"></label>').join('')+'</div></fieldset>').join('')+'<p id="configError"></p><div class="actions"><button class="settingsBtn" type="submit">保存配置</button><button class="settingsBtn" type="button" data-reset="1">恢复默认</button><button class="settingsBtn" type="button" data-menu="1">返回首页</button></div></form></div>';$('overlay').classList.remove('hide');$('configForm').onsubmit=e=>{e.preventDefault();let next=clone(CONFIG);for(let i of e.target.querySelectorAll('input')){let v=Number(i.value);if(i.value===''||!Number.isFinite(v)||v<0||v>100000){$('configError').textContent='请输入 0 到 100000 之间的有效数值。';return;}next[i.dataset.group][i.dataset.key]=v;}let m=next.map,g=next.game,w=next.warrior,a=next.mage;if(!validGrowth(next)||m.radius<450||m.radius>3000||m.safeCenter>=m.radius||g.maxEnemies<8||g.maxEnemies>500||next.boss.hp<=0||next.boss.speed<=0||g.spawnMinDistance<50||g.spawnMaxDistance<g.spawnMinDistance||g.spawnMaxDistance>m.radius*2||g.spawnMinDistance>=m.radius*1.5||a.speed<=0||a.critChance>1||a.critMultiplier<1||!Number.isInteger(g.maxEnemies)||Object.entries(next).some(([k,o])=>Object.entries(o).some(([key,v])=>/^(hp|radius|attackInterval|skillCooldown|projectileSpeed|projectileLife|projectileRadius|homingTurnRate|range|areaRadius|warningTime)$/.test(key)&&v<=0))){$('configError').textContent='请检查数值范围。敌人上限至少 8 名，每波小兵数为 3 至 1500 的整数，关底首领生命和速度须为正。';return;}CONFIG=next;try{localStorage.setItem('sky-expedition-v42',JSON.stringify(CONFIG));}catch{}menu();};}
+function showConfig(){mode='config';$('overlay').innerHTML='<div class="panel configPanel"><h2>统一数值配置</h2><p>翡翠森林按下方基础数值开局。赤金沙漠、极寒雪原和幽暗沼泽的敌人生命和伤害均为 2 倍。每波生命增加 30%，物理和法术伤害增加 15%，未出场的波次也计入。<br>下方修改从下一局生效，时间单位为秒。</p><form id="configForm">'+Object.entries(CONFIG).map(([group,values])=>'<fieldset><legend>'+LABELS[group][0]+'</legend><div class="configGrid">'+Object.entries(values).map(([key,value],i)=>'<label>'+LABELS[group][i+1]+'<input type="number" required step="any" data-group="'+group+'" data-key="'+key+'" value="'+value+'"></label>').join('')+'</div></fieldset>').join('')+'<p id="configError"></p><div class="actions"><button class="settingsBtn" type="submit">保存配置</button><button class="settingsBtn" type="button" data-reset="1">恢复默认</button><button class="settingsBtn" type="button" data-menu="1">返回首页</button></div></form></div>';$('overlay').classList.remove('hide');$('configForm').onsubmit=e=>{e.preventDefault();let next=clone(CONFIG);for(let i of e.target.querySelectorAll('input')){let v=Number(i.value);if(i.value===''||!Number.isFinite(v)||v<0||v>100000){$('configError').textContent='请输入 0 到 100000 之间的有效数值。';return;}next[i.dataset.group][i.dataset.key]=v;}let m=next.map,g=next.game,w=next.warrior,a=next.mage;if(!validGrowth(next)||m.radius<450||m.radius>3000||m.safeCenter>=m.radius||g.maxEnemies<8||g.maxEnemies>500||next.boss.hp<=0||next.boss.speed<=0||g.spawnMinDistance<50||g.spawnMaxDistance<g.spawnMinDistance||g.spawnMaxDistance>m.radius*2||g.spawnMinDistance>=m.radius*1.5||a.speed<=0||a.critChance>1||a.critMultiplier<1||!Number.isInteger(g.maxEnemies)||Object.entries(next).some(([k,o])=>Object.entries(o).some(([key,v])=>/^(hp|radius|attackInterval|skillCooldown|projectileSpeed|projectileLife|projectileRadius|homingTurnRate|range|areaRadius|warningTime)$/.test(key)&&v<=0))){$('configError').textContent='请检查数值范围。敌人上限至少 8 名，每波小兵数为 3 至 1500 的整数，关底首领生命和速度须为正。';return;}CONFIG=next;try{localStorage.setItem('sky-expedition-v42',JSON.stringify(CONFIG));}catch{}menu();};}
 function validGrowth(n){if(!Object.entries(DEFAULT_CONFIG).every(([k,o])=>n[k]&&Object.keys(o).every(key=>typeof n[k][key]==='number'&&Number.isFinite(n[k][key])&&n[k][key]>=0)))return false;let p=n.progression,u=n.upgrades,w=n.waves,l=n.elite,f=n.feedback,st=n.storm,b=n.warrior,sr=n.skillRules;return p.sunChance<=1&&p.baseXP>=1&&p.maxOrbs>=1&&p.maxOrbs<=1500&&p.magnetSpeed>0&&p.pickupRadius>0&&u.cooldown<1&&u.cooldownReductionCap<1&&u.critChanceCap<=1&&b.critChance<=u.critChanceCap&&b.critMultiplier>=1&&b.critMultiplier<=u.critMultiplierCap&&u.coreWeight>0&&u.utilityWeight>0&&sr.skillWeight>0&&b.arcFraction>0&&b.arcFraction<=b.arcCap&&b.arcCap<=.5&&u.arcStep<=.5&&n.endless.rateStart<=n.endless.rateMax&&n.endless.rateMax<=30&&n.endless.speedMax>=1+w.speedIncrease&&st.tickInterval>=.05&&st.minCooldown>=7&&w.archerShare+w.casterShare<=1&&w.maxEnemyShots<=200&&l.chance<=1&&l.startFraction<=1&&l.hpMultiplier>=1&&l.sizeMultiplier>=1&&l.sizeMultiplier<=2&&f.maxParticles<=90&&[sr.projectileParry,f.particles,f.sound,f.critNumbers].every(v=>v===0||v===1)&&[1,2,3,4].every(i=>Number.isInteger(w['count'+i])&&w['count'+i]>=3&&w['count'+i]<=1500&&w['cap'+i]>=1&&w['cap'+i]<=500)&&[1,2,3,4].every(i=>n.shockwave['chance'+i]<=1&&n.shockwave['radius'+i]>0&&n.shockwave['radius'+i]<=500&&n.shockwave['damage'+i]>0&&Number.isInteger(n.backSlash['every'+i])&&n.backSlash['every'+i]>=1&&n.criticalFollow['range'+i]>0&&n.criticalFollow['range'+i]<=Math.max(3,DEFAULT_CONFIG.criticalFollow.range4)&&st['duration'+i]>=st.tickInterval&&st['duration'+i]<=5&&st['duration'+i]<st.minCooldown&&st['cooldown'+i]>=st.minCooldown&&st['range'+i]>=1&&st['range'+i]<=4);}
 function migrateConfig(old){
  const n=clone(DEFAULT_CONFIG);
@@ -3017,7 +3371,7 @@ function resultPage(win){
  '<div class="report"><div class="tally"><div><small>生存时间</small><b>'+time(elapsed)+'</b></div><div><small>击败敌人</small><b>'+count(kills)+'</b></div><div><small>'+(isMage()?'法师':'战士')+'等级</small><b>Lv.'+run.level+'</b></div></div>'+
  '<dl>'+stats.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+count(v)+'</dd></div>').join('')+'</dl>'+
  '<div class="loadout">'+Object.entries(heroKit()).map(([k,def])=>'<div class="'+(run.skills[k]?'':'unlearned')+'">'+badge(k)+'<span>'+def.name+'</span><small>'+(run.skills[k]?'Lv.'+run.skills[k]:'未学习')+'</small></div>').join('')+'</div>'+
- relicSummary(true)+'<div class="replay">'+(win&&!run.practice?(snow?'':desert?'<button data-nextland="2" class="mainAction">第三关 · 极寒雪原<br><small>从 1 级开始</small></button>':'<button data-nextland="1" class="mainAction">第二关 · 赤金沙漠<br><small>从 1 级开始</small></button>')+'<button data-endless="1" class="mainAction">继续远征 · 无限模式</button><button data-role="'+p.role+'">再来一局</button>':'<button data-role="'+p.role+'" class="mainAction">再来一局</button>')+'<button data-menu="1">返回首页</button></div></div></div></section>'
+ relicSummary(true)+'<div class="replay">'+(win&&!run.practice?(bog?'':snow?'<button data-nextland="3" class="mainAction">第四关 · 幽暗沼泽<br><small>从 1 级开始</small></button>':desert?'<button data-nextland="2" class="mainAction">第三关 · 极寒雪原<br><small>从 1 级开始</small></button>':'<button data-nextland="1" class="mainAction">第二关 · 赤金沙漠<br><small>从 1 级开始</small></button>')+'<button data-endless="1" class="mainAction">继续远征 · 无限模式</button><button data-role="'+p.role+'">再来一局</button>':'<button data-role="'+p.role+'" class="mainAction">再来一局</button>')+'<button data-menu="1">返回首页</button></div></div></div></section>'
 }
 function finish(win){
  if(mode!=='play')return;
@@ -3035,10 +3389,11 @@ function kingReport(){
  const boss=en.find(e=>e.type==='boss'&&(e.hp>0||e.riseAt));
  const next=run.wave.number+FINAL_WAVE-run.wave.number%FINAL_WAVE;
  if(!boss)return '<p class="legend">'+(run.kingSlain?bossName()+'已击败':'第 '+next+' 波迎战'+bossName())+'</p>';
+ if(bog)return '<p class="legend">九头蛇 · 三首共享生命 '+num(boss.max)+'<br>青首连咬，紫首喷毒，金首吸人。让它吞果，攻击金色喉囊可多造成 50% 伤害。</p>';
  const hint=snow?'<p class="legend">躲开十发冰雨 · 保持移动，红圈出现立即俯冲<br>护卫不会复活 · 巨龙落地 5.5 秒，受到伤害增加 50%</p>':desert?'<p class="legend">'+(boss.riseAt?'祖灵复苏中':boss.revivalSpent?'已复活 · 三道冲击波':'首次倒地后恢复 40% 生命')+'<br>横移躲冲击波 · 离开红圈避开眩晕</p>':'';
  return hint+'<p class="legend">'+bossName()+' · 最大生命 '+num(boss.max)+' · 本波基础伤害 '+num(boss.damage)+'<br>存活护卫 '+run.wave.alive.size+' 名 · 当前普攻 '+num(kingDamage(boss))+' · 减伤 '+kingArmor()+'%</p>'
 }
-function runPanel(){let c=runStats(),v=[['攻击力',num(c.damage)],['攻击速度',num(1/c.attackInterval)+'/秒'],isMage()?['弹射距离',num(c.bounceRange)]:['扇形范围',pct(c.arcFraction)],['攻击距离',num(c.range)],['暴击率',pct(c.critChance)],['暴击伤害',pct(c.critMultiplier)],['经验吸收',num(CONFIG.progression.pickupRadius*(1+run.b.pickup))],['最大生命',num(p.max)],['移动速度',num(c.speed)],['冷却缩减',pct(1-run.b.cooldown)],['击杀回血',num(run.b.killHeal)],['血球回复',num(run.sunTotal)]];let skills=Object.entries(heroKit()).map(([k,d])=>'<div class="skillTile"><b>'+d.name+' · '+d.type+' · '+(run.skills[k]?'Lv.'+run.skills[k]+'/4':'未学习')+'</b><small>'+skillText(k,run.skills[k])+'</small></div>').join('');return '<p class="legend">'+region()+' · 第 '+run.wave.number+' 波 · 已击败 '+run.captainKills+' 名首领</p><p class="legend">全体敌人 · 生命 ×'+num(run.wave.stats.hp)+' · 伤害 ×'+num(run.wave.stats.damage)+'</p>'+kingReport()+(snow?'<p class="legend">冰背龟缩壳 2 秒后冲锋 · 侧移躲开<br>绕开雪狐的紫色雪夹 · 躲开雪球和熊掌</p>':desert?'<p class="legend">牛头人复活一次 · 击杀萨满解除狂暴<br>横移诱半人马撞岩或撞网，击杀蜥蜴断电</p>':'')+'<h3>基础属性</h3><div class="statsGrid">'+v.map(a=>'<div class="statTile">'+a[0]+'<b>'+a[1]+'</b></div>').join('')+'</div><h3>技能</h3><div class="skillGrid">'+skills+'</div><p class="legend">技能释放 '+run.skillUses+' 次 · 暴击 '+run.critHits+' 次 · 斩弹 '+run.parries+' 发</p>';}
+function runPanel(){let c=runStats(),v=[['攻击力',num(c.damage)],['攻击速度',num(1/c.attackInterval)+'/秒'],isMage()?['弹射距离',num(c.bounceRange)]:['扇形范围',pct(c.arcFraction)],['攻击距离',num(c.range)],['暴击率',pct(c.critChance)],['暴击伤害',pct(c.critMultiplier)],['经验吸收',num(CONFIG.progression.pickupRadius*(1+run.b.pickup))],['最大生命',num(p.max)],['移动速度',num(c.speed)],['冷却缩减',pct(1-run.b.cooldown)],['击杀回血',num(run.b.killHeal)],['血球回复',num(run.sunTotal)]];let skills=Object.entries(heroKit()).map(([k,d])=>'<div class="skillTile"><b>'+d.name+' · '+d.type+' · '+(run.skills[k]?'Lv.'+run.skills[k]+'/4':'未学习')+'</b><small>'+skillText(k,run.skills[k])+'</small></div>').join('');return '<p class="legend">'+region()+' · 第 '+run.wave.number+' 波 · 已击败 '+run.captainKills+' 名首领</p><p class="legend">全体敌人 · 生命 ×'+num(run.wave.stats.hp)+' · 伤害 ×'+num(run.wave.stats.damage)+'</p>'+kingReport()+(bog?'<p class="legend">踩莲果免疫泥潭减速 5 秒 · 可截断粉色长舌抢果<br>击杀搬运者会掉果 · 敌人吃果后打金色弱点</p>':snow?'<p class="legend">冰背龟缩壳 2 秒后冲锋 · 侧移躲开<br>绕开雪狐的紫色雪夹 · 躲开雪球和熊掌</p>':desert?'<p class="legend">牛头人复活一次 · 击杀萨满解除狂暴<br>横移诱半人马撞岩或撞网，击杀蜥蜴断电</p>':'')+'<h3>基础属性</h3><div class="statsGrid">'+v.map(a=>'<div class="statTile">'+a[0]+'<b>'+a[1]+'</b></div>').join('')+'</div><h3>技能</h3><div class="skillGrid">'+skills+'</div><p class="legend">技能释放 '+run.skillUses+' 次 · 暴击 '+run.critHits+' 次 · 斩弹 '+run.parries+' 发</p>';}
 function viewDock(){
  $('overlay').innerHTML='<div class="viewDock">'+cameraPicker()+'<div class="bar"><button data-stats="1">本局属性</button><button data-resume="1">继续远征</button></div></div>';
 }
@@ -3053,7 +3408,7 @@ function showModel(){
  const poses=['Idle','Run','Slash','Tempest'];
  const mage=roster[index][0]==='mage';
  const actions=index&&!mage?'':'<div class="angles">'+(mage?['待机','跑步','闪电','万雷天降']:['待机','跑步','三连斩','剑刃风暴']).map((s,i)=>'<button data-act="'+poses[i]+'" aria-pressed="'+(action===poses[i])+'">'+s+'</button>').join('')+'</div>';
- panelRoot.innerHTML='<div class="fitting"><div class="bookHead"><div class="flip"><button data-flip="-1" aria-label="上一个角色">‹</button><span class="heroTitle">'+(snow?(iceNames[roster[index][0]]||roster[index][1]):desert?(sandNames[roster[index][0]]||(roster[index][0]==='boss'?bossName():roster[index][1])):roster[index][1])+'</span><button data-flip="1" aria-label="下一个角色">›</button></div><div class="angles lens">'+[40,65,82].map(v=>'<button data-lens="'+v+'" aria-pressed="'+(angle===v)+'">'+v+'°</button>').join('')+'</div></div><div class="dock"><div class="hint">'+((snow&&iceHints[roster[index][0]])||(desert&&sandGuide[roster[index][0]])||'左右滑动旋转模型')+'</div>'+actions+'<div class="bar"><button data-stats="1">返回属性</button><button data-resume="1">继续远征</button></div></div></div>';
+ panelRoot.innerHTML='<div class="fitting"><div class="bookHead"><div class="flip"><button data-flip="-1" aria-label="上一个角色">‹</button><span class="heroTitle">'+(bog?(marshNames[roster[index][0]]||roster[index][1]):snow?(iceNames[roster[index][0]]||roster[index][1]):desert?(sandNames[roster[index][0]]||(roster[index][0]==='boss'?bossName():roster[index][1])):roster[index][1])+'</span><button data-flip="1" aria-label="下一个角色">›</button></div><div class="angles lens">'+[40,65,82].map(v=>'<button data-lens="'+v+'" aria-pressed="'+(angle===v)+'">'+v+'°</button>').join('')+'</div></div><div class="dock"><div class="hint">'+((snow&&iceHints[roster[index][0]])||(desert&&sandGuide[roster[index][0]])||'左右滑动旋转模型')+'</div>'+actions+'<div class="bar"><button data-stats="1">返回属性</button><button data-resume="1">继续远征</button></div></div></div>';
 }
 const panelRoot=$('overlay');
 panelRoot.addEventListener('pointerdown',e=>{
@@ -3074,7 +3429,7 @@ function galleryDraw(){
  const wide=w>h&&h/unit<=600;
  const space=wide?h*.97:Math.max(h*.36,h-unit*322);
  const preview=!fitting.index&&fitting.action==='Tempest';
- const s=preview?Math.min(w/360,space/330):Math.min(w/(wide?369:223),space/((snow||desert)&&roster[fitting.index][0]==='boss'?212:170));
+ const s=preview?Math.min(w/360,space/330):Math.min(w/(wide?369:223),space/((bog||snow||desert)&&roster[fitting.index][0]==='boss'?212:170));
  const cy=h*(wide?.5:.47)+s*(12+30*Math.sqrt(1-ratio*ratio));
  const saved={cam,pitch,viewW,viewH};
  ctx.save();ctx.setTransform(1,0,0,1,0,0);
@@ -3127,8 +3482,8 @@ if(mode==='pause'&&b.dataset.stats){showRunPanel();return}if(mode==='pause'&&Obj
  return;
 }if(b.dataset.site!==undefined&&mode==='scout'){selectOverlook(+b.dataset.site);return}
 if(b.dataset.depart&&mode==='scout'){pitch=Math.sin(cameraAngle*Math.PI/180);mode='menu';resize();start(selectedHero);return}
-if(mode==='menu'&&b.dataset.land){snow=b.dataset.land==='snow';desert=b.dataset.land==='desert';selectHero(selectedHero);return}
-if(b.dataset.nextland&&mode==='victory'&&!snow&&!run.practice){snow=desert;desert=!snow;start(p.role);return}
+if(mode==='menu'&&b.dataset.land){bog=b.dataset.land==='bog';snow=b.dataset.land==='snow';desert=b.dataset.land==='desert';selectHero(selectedHero);return}
+if(b.dataset.nextland&&mode==='victory'&&!bog&&!run.practice){bog=snow;snow=desert;desert=!snow&&!bog;start(p.role);return}
 if(b.dataset.endless){continueEndless();return;}if(b.dataset.upgrade!==undefined){selectCard(Number(b.dataset.upgrade));return;}if(b.dataset.pick){selectHero(b.dataset.pick);return}if(b.dataset.role)start(b.dataset.role);if(b.dataset.menu)menu();if(b.dataset.resume)pause();if(b.dataset.config)showConfig();if(b.dataset.reset){CONFIG=clone(DEFAULT_CONFIG);try{localStorage.setItem('sky-expedition-v42',JSON.stringify(CONFIG));}catch{}showConfig();}});
 function focusBattle(){
  if(mode==='play'&&canvas.focus){
@@ -3849,6 +4204,168 @@ function frostAbove(){
  }else if(p.slowUntil>elapsed)circle(p.x,p.y,38,'#a627fb33','#a331cd',4)
 }
 
+function marshFloor(w){
+ if(!meadowLayer){
+  const sheet=document.createElement('canvas');sheet.width=sheet.height=2048;
+  const g=sheet.getContext('2d'),rand=seedStream(712);
+  g.scale(2048/W,2048/H);
+  const bg=g.createRadialGradient(R,R,0,R,R,R);
+  for(const [k,c] of [[0,'#246685'],[.2,'#37979b'],[.55,'#5db797'],[.73,'#409d88'],[1,'#143c50']])bg.addColorStop(k,c);
+  g.fillStyle=bg;g.fillRect(0,0,W,H);
+  function ellipse(x,y,a,b,ang,c){g.beginPath();g.ellipse(x,y,a,b,ang,0,TAU);g.fillStyle=c;g.fill()}
+  for(let i=0;i<1300;i++){
+   const x=rand()*W,y=rand()*H;
+   ellipse(x,y,12+rand()*102,4+rand()*18,-.26,i%2?'#b4ffe814':'#1038660c');
+   if(i%3===0)ellipse(x,y,4+rand()*24,1.3,-.19,'#b9fff38a')
+  }
+  function leaf(x,y,r,a,c){
+   g.save();g.translate(x,y);g.rotate(a);
+   g.beginPath();g.moveTo(0,0);g.arc(0,0,r,.17,TAU-.17);g.closePath();
+   g.fillStyle=c;g.fill();g.strokeStyle='#c4f79c88';g.lineWidth=r*.032;g.stroke();
+   for(let j=1;j<10;j++){
+    g.rotate(TAU/10);g.beginPath();g.moveTo(0,0);g.lineTo(r*.88,0);g.strokeStyle='#f6ffc534';g.lineWidth=r*.018;g.stroke()
+   }
+   g.restore()
+  }
+  function bloom(x,y,s){
+   for(let j=0;j<9;j++){const a=j*TAU/9;ellipse(x+Math.cos(a)*s,y+Math.sin(a)*s,s*1.37,s*.57,a,j%2?'#ff89af':'#ffd6df')}
+   ellipse(x,y,s*.77,s*.77,0,'#ffcd4d')
+  }
+  for(let i=0;i<132;i++){
+   const x=rand()*W,y=rand()*H;
+   for(let j=0;j<4;j++){
+    let u=x+rand()*74,v=y+rand()*80,r=7+rand()*23;
+    ellipse(u,v+4,r+1,r+2,0,'#174d535c');
+    leaf(u,v,r,rand()*TAU,j%2?'#489d67':'#6eb866');if(j===3&&r>20)bloom(u,v,r*.32)
+   }
+  }
+  for(let i=0;i<3;i++){
+   const q=lotus(i);
+   for(let j=0;j<7;j++){
+    const a=j*2.399,x=q.x+Math.cos(a)*100,y=q.y+Math.sin(a)*100;
+    leaf(x,y,23+j*3,a,'#33845d');if(j%3===0)bloom(x,y,11)
+   }
+   ellipse(q.x,q.y+5,99,99,0,'#1148589c');leaf(q.x,q.y,96,i*2.09+.74,'#79b966');
+   for(let j=0;j<11;j++){
+    const a=j*TAU/11;ellipse(q.x+Math.cos(a)*26,q.y+Math.sin(a)*26,25,11,a,j%2?'#f3c5d3':'#e586a0')
+   }
+   ellipse(q.x,q.y,20,20,0,'#ffe594')
+  }
+  meadowLayer=sheet
+ }
+ ctx.fillStyle='#10273e';ctx.fillRect(cam.x,cam.y,viewW,viewH);
+ ctx.save();traceBank(ctx);ctx.clip();ctx.drawImage(meadowLayer,0,0,W,H);
+ for(const q of w.mud){
+  if(!seen(q.x,q.y,q.r+32))continue;
+  ctx.save();ctx.translate(q.x,q.y);
+  circle(0,0,q.r,'#624174db','#bf90bd',3);
+  for(let j=0;j<12;j++){
+   const a=j*2.4,r=q.r*(.19+.065*j),x=Math.cos(a)*r,y=Math.sin(a)*r;
+   oval(x,y,12,5,'#381a5588');oval(x,y-2,7+2*Math.cos(elapsed*3+j),4,'#97679f','#492956',1.5);
+   oval(x-2,y-4,2.8,1.4,'#eacff8')
+  }
+  if(q.end<Infinity)ribbon(0,0,q.r,0,TAU*(q.end-elapsed)/5.2,4,'#efbfef');
+  ctx.restore()
+ }
+ for(let j=0;j<55;j++){
+  const a=j*2.4,r=R*(.14+(j%17)*.048),x=R+Math.cos(a)*r+8*Math.sin(elapsed+j),y=R+Math.sin(a)*r+13*Math.cos(elapsed*.8+j);
+  if(seen(x,y,18)){circle(x,y,8,'#fbff713c');circle(x,y,2.5,'#f9ffa9')}
+ }
+ for(const q of w.fruit)if(!q.held){
+  circle(q.x,q.y,31,'#ffc32d6b','#783f21',5);circle(q.x,q.y,30,null,'#fffb95',3);
+  ribbon(q.x,q.y,37,elapsed*2,4,3,'#ffe057');
+  if(q.gate)circle(q.gate.x,q.gate.y,31,'#7620ba66','#ef9aff',5)
+ }
+ const h=w.snake;
+ if(h?.line&&elapsed<h.start+3.52){
+  const l=h.line;
+  ctx.save();ctx.translate(l.x,l.y);ctx.rotate(l.a);
+  for(const i of [-1,1])shape([24,i*39,628,i*79,628,i*215,24,i*147],'#9e168666','#ffcad9',2);
+  ctx.restore()
+ }
+ if(h?.pull){
+  for(let k=0;k<13;k++){
+   const a=k*TAU/13;
+   const pos={x:R+Math.cos(a)*216,y:R+Math.sin(a)*216};
+   if(h.eater&&dist(pos,h.eater)<=dist(pos,h.heads[h.eater.slot===1?2:1]))continue;
+   const t=(elapsed*1.5+k*.36)%1,r=320-271*t;
+   ctx.save();ctx.translate(R,R);ctx.rotate(a);
+   shape([r,-8,r-17,0,r,8,r+36,2,r,2],'#e3fbffb5','#1984a3',2);
+   ctx.restore()
+  }
+ }
+ for(const z of w.hazards){
+  if(!seen(z.x,z.y,z.r+5))continue;
+  const toxic=z.kind==='venom'||z.kind==='cap',m=clamp((elapsed-z.born)/(z.at-z.born),0,1);
+  circle(z.x,z.y,z.r,toxic?(m===1?'#9a188ac9':'#a318716b'):m===1?'#fe782595':'#cb252259',toxic?'#702064':'#bd2e2e',3);
+  ribbon(z.x,z.y,z.r,-Math.PI*.5,TAU*m,3,toxic?'#ffcff2':'#ffe890');
+  if(z.kind==='bite'&&z!==w.snake?.target)for(let i=0;i<10;i++){
+   ctx.save();ctx.translate(z.x,z.y);ctx.rotate(i*TAU/10);
+   shape([z.r,-7,z.r-10-8*m,0,z.r,7],'#fffbda','#a23526',1.6);ctx.restore()
+  }
+ }
+ for(const e of en){
+  if(e.weak>elapsed&&!(e.rest>elapsed))circle(e.x,e.y,e.r+14,'#fcda205c','#fff47a',4);
+  if(e.hidden)ribbon(e.x,e.y,e.r+10,elapsed,5.5,2,'#f9d9ff')
+ }
+ if(p.dryUntil>elapsed)ribbon(p.x,p.y,39,-Math.PI/2,TAU*(p.dryUntil-elapsed)/5,5,'#fff97b');
+ ctx.restore()
+}
+function marshAbove(w){
+ const h=w.snake;
+ if(h?.eater&&h.rest>elapsed&&h.pool.hp>0){
+  const q=h.eater;
+  circle(q.x,q.y-27,57,null,'#704426',6);
+  circle(q.x,q.y-27,57,null,'#fff372',3);
+  ribbon(q.x,q.y-27,62,-Math.PI/2,TAU*(h.rest-elapsed)/3,6,'#ffe624')
+ }
+ if(h?.target&&elapsed<h.target.at){
+  const q=h.target;
+  circle(q.x,q.y,q.r,'#e627331f','#7f1833',7);
+  circle(q.x,q.y,q.r,null,'#ffebac',3);
+  ribbon(q.x,q.y,q.r-5,-Math.PI*.5,TAU*(elapsed-q.born)/(q.at-q.born),6,'#ff304d');
+  for(let i=0;i<12;i++){
+   ctx.save();ctx.translate(q.x,q.y);ctx.rotate(i*TAU/12);
+   shape([q.r,-7,q.r-16,0,q.r,7],'#fffbd4','#9e272a',1.5);ctx.restore()
+  }
+ }
+ const tag=(q,y,t,c)=>{
+  if(!seen(q.x,q.y,90))return;
+  ctx.save();ctx.translate(q.x,q.y+y);
+  const f=clamp(canvas.width/(innerWidth*scale)*.82,.88,1.68);
+  ctx.scale(f,f/pitch);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 15px system-ui,sans-serif';
+  const r=ctx.measureText(t).width*.5+9;
+  rect(-r,-13,r*2,26,10,c,'#fff6c9');ctx.fillStyle='white';ctx.fillText(t,0,0);ctx.restore()
+ };
+ for(const f of w.fruit){
+  const e=f.owner;
+  if(!e){
+   if(elapsed-w.start<6||dist(p,f)<125)tag(f,62,'莲果 · 免减速','#734004');
+   continue
+  }
+  if(f.held){
+   if(e.captain)tag(e,58,'孵卵 '+Math.ceil(f.at-elapsed),'#972541');
+   continue
+  }
+  const to=f.gate||f;
+  ctx.save();ctx.translate(e.x,e.y-10);ctx.rotate(Math.atan2(to.y-e.y+10,to.x-e.x));
+  const r=Math.hypot(to.x-e.x,to.y-e.y+10),tongue=e.type==='melee';
+  const t=clamp((elapsed-f.start)/((f.at||f.start+1)-f.start),0,1);
+  if(!e.pool&&!tongue&&e.type!=='priest'){ctx.globalAlpha=.78}
+  if(tongue){
+   rect(0,-4,r*Math.min(1,t*1.65),8,4,'#ff77a5','#84244c')
+  }else{
+   rect(0,-2,r,4,2,e.pool?'#ffd545':'#ffcddd');
+   for(let x=19;x<r-7;x+=26)shape([x,-6,x+10,0,x,6],'#fff7ba','#7d2f44',1)
+  }
+  ctx.restore();
+  if(f.gate)tag(f.gate,48,'出口抢果','#752978');
+  if(tongue)tag(f,59,'截断舌头！','#9d2349');
+  else if(e.pool)tag(f,63,'踩果免减速','#71360d')
+ }
+ for(const e of en)if(e.weak>elapsed&&!(e.rest>elapsed)&&(e.pool||e.captain||dist(e,p)<180))tag(e,e.r+37,'伤害 +50%','#8a4b02');
+}
+
 function frostLake(){
  if(!meadowLayer){
   const sheet=document.createElement('canvas');sheet.width=sheet.height=2048;
@@ -3878,7 +4395,7 @@ function frostLake(){
 
 function terrain(){
  if(sceneryKey!==p)scenery();
- if(snow){frostLake();return}if(desert){sandFloor();return}
+ if(bog){marshFloor(run.wave);return}if(snow){frostLake();return}if(desert){sandFloor();return}
  const edge=!inside(cam.x,cam.y,60)||!inside(cam.x+viewW,cam.y,60)||
   !inside(cam.x,cam.y+viewH,60)||!inside(cam.x+viewW,cam.y+viewH,60);
  if(edge){
@@ -4377,7 +4894,7 @@ function danger(){
  }
  for(const s of shots){
   if(!seen(s.x,s.y))continue;
-  if(!s.enemy){circle(s.x,s.y,s.r,'#ffd83e','#9f6113',2);continue}
+  if(s.venom){circle(s.x,s.y,10,'#c12c79','#642052',3);circle(s.x-2,s.y-3,4,'#ffeab8');continue}if(!s.enemy){circle(s.x,s.y,s.r,'#ffd83e','#9f6113',2);continue}
   ctx.save();ctx.translate(s.x,s.y);ctx.rotate(Math.atan2(s.vy,s.vx));
   const r=Math.max(4,s.r)*Math.max(1,Math.sqrt(distances[lens]));
   if(s.royal){
@@ -4402,12 +4919,16 @@ function minimap(){
  function dot(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
  dot(0,0,146,'#102138');dot(0,0,142,'#efca78');dot(0,0,137,'#142b43');dot(0,0,132,'#14405b');
  c.clip();c.translate(-110,-110);
- traceBank(c,k);c.fillStyle=snow?'#548db7':desert?'#b77b43':'#36675b';c.fill();c.lineWidth=3;c.strokeStyle=desert?'#ffd197':'#89cbac';c.stroke();c.clip();
+ traceBank(c,k);c.fillStyle=bog?'#17645e':snow?'#548db7':desert?'#b77b43':'#36675b';c.fill();c.lineWidth=3;c.strokeStyle=desert?'#ffd197':'#89cbac';c.stroke();c.clip();
  c.fillStyle='#a8fee129';c.strokeStyle='#ffe9bf9c';c.lineWidth=2;
  c.fillRect(cam.x*k,cam.y*k,viewW*k,viewH*k);c.strokeRect(cam.x*k,cam.y*k,viewW*k,viewH*k);
  for(const o of obs){
   c.fillStyle=snow?'#defaff':desert?(o.kind==='cactus'?'#54eca6':'#693837'):o.kind==='rift'?'#48dced':o.kind==='temple'?'#f8da84':'#c6d2c2';
   if(o.verts){traceRim(c,o,k);c.fill()}else c.fillRect(o.x*k,o.y*k,o.w*k,o.h*k)
+ }
+ if(bog){
+  for(const m of run.wave.mud)dot(m.x*k,m.y*k,m.r*k,'#603a83');
+  for(const f of run.wave.fruit){dot(f.x*k,f.y*k,11,'#533823');dot(f.x*k,f.y*k,8,'#ffe642')}
  }
  for(const e of en)if(!e.captain&&e.type!=='boss')dot(e.x*k,e.y*k,e.elite?6:4,'#ff7176');
  for(const e of en)if(e.captain||e.type==='boss'){
@@ -5739,6 +6260,167 @@ function makeStage(){
   obj(gem,0,42,z+20,7,16,7,0xffb631,.9)
  }
 
+ function marshTrees(){
+  const rnd=seedStream(371);
+  for(const o of obs){
+   const x=o.cx,y=o.cy;
+   place(x,y,0,o.angle+pi/2,o.k);
+   obj(crag,0,0,6,o.rx,o.ry,25,0x244254);
+   obj(crag,0,0,21,o.rx*.94,o.ry*.96,20,0x4f9454);
+   for(let i=0;i<6;i++){
+    const a=i*pi/3;
+    rod(disk,0,0,68,59*Math.cos(a),45*Math.sin(a),19,10,0x603641);
+    obj(pebble,55*Math.cos(a),41*Math.sin(a),30,23,18,16,i%2?0x86bd51:0x297755)
+   }
+   rod(disk,0,0,42,-14,5,106,17,0x513240);
+   for(let j=0;j<7;j++){
+    const a=j*2.4,k=2+Math.sqrt(j)*18,dx=k*Math.cos(a),dy=k*Math.sin(a),z=143-k*.8;
+    rod(disk,-14,5,72,dx,dy,z,7,0x6a4039);
+    obj(helm,dx,dy,z,43,34,32,[0x38885a,0x15655a,0x42a66a][j%3]);
+    obj(helm,dx,dy,z+14,33,26,22,j%2?0x67b956:0x7dc849);
+    for(let l=-1;l<=1;l++){
+     const x1=dx+Math.cos(a+l*.44)*35,y1=dy+Math.sin(a+l*.44)*30;
+     rod(point,x1,y1,z+5,x1+3,y1+5,z-24-rnd()*22,6,l?0x51b96c:0x85d952)
+    }
+   }
+   for(let j=0;j<8;j++){
+    const dx=rnd()*110-55,dy=o.ry-10+rnd()*10;
+    obj(disk,dx,dy,34,2,2,10,0xffe9c4);obj(helm,dx,dy,45,9,8,7,j%2?0xef7497:0xffb355,.28)
+   }
+  }
+  for(let i=0;i<245;i++){
+   const a=i*2.4,r=R*(.78+rnd()*.22),x=R+Math.cos(a)*r,y=R+Math.sin(a)*r;
+   if(!inside(x,y,6))continue;
+   place(x,y,0,a);
+   for(let j=-1;j<=1;j++)rod(point,j*4,0,0,j*10,6,14+rnd()*26,4,j?0x4bb375:0xabce57)
+  }
+ }
+ function marshProps(w){
+  for(const f of w.fruit){
+   if(f.held)continue;
+   place(f.x,f.y,0,elapsed);
+   const z=23+3*Math.sin(elapsed*3);
+   for(let j=0;j<6;j++){
+    const a=j*pi/3;
+    obj(pebble,Math.cos(a)*14,Math.sin(a)*14,6,13,6,5,0x32ce80,.3,a)
+   }
+   obj(gem,0,0,z,17,17,20,0xff9b0e,.92);
+   obj(helm,0,0,z+5,13,13,12,0xffda12,.82);
+   orb(3,6,z+13,5,0xfffbc6,1.2);
+   for(const i of [-1,1])rod(point,0,0,z+14,i*11,0,z+27,5,0xb4f651,.66)
+  }
+  for(const z of w.hazards)if(z.kind==='cap'&&elapsed>=z.at){
+   place(z.x,z.y,0);obj(disk,0,0,8,6,6,9,0xffcea6);obj(helm,0,0,19,17,17,11,0xd42177);orb(4,3,29,4,0xfffbcb)
+  }
+  if(w.snake&&w.snake.pool.hp>0){
+   const h=w.snake;
+   place(R,R,0);
+   obj(pebble,0,0,4,78,66,17,0x175665);
+   for(let j=0;j<6;j++){
+    const a=j*pi/3+.24,x=59*Math.cos(a),y=54*Math.sin(a);
+    obj(helm,x,y,11,19,24,12,0x234664,.3,a);
+    rod(point,x,y,12,x*1.22,y*1.22,30,6,0xacc6bf,.5)
+   }
+   for(const q of h.heads){
+    const n=Math.min(19,Math.max(5,Math.ceil(dist(q,h.anchor)/24))),dx=q.x-R,dy=q.y-R;
+    const bend=(q.slot===1?1:-1)*Math.min(53,dist(q,h.anchor)*.26),a=Math.atan2(dy,dx);
+    for(let j=1;j<=n;j++){
+     const u=j/n,k=Math.sin(u*pi)*bend,x=dx*u-Math.sin(a)*k,y=dy*u+Math.cos(a)*k,z=3+u**3*39+3*Math.sin(u*8-elapsed*3);
+     obj(pebble,x,y,z,26-u*6,30-u*6,18,[0x11736b,0x67499e,0xb37227][h.index],.25,a-pi/2);
+     if(j%2)rod(point,x,y,z+12,x-8*Math.cos(a),y-8*Math.sin(a),z+28,7,0xffd156,.38)
+    }
+   }
+  }
+ }
+ function marshBeast(a,stride,lod,now){
+  const t=a.type,boss=t==='boss',weak=a.weak>now&&!(a.rest>now),golden=0xffbe19,ink=0x212039,cream=0xffefbe;
+  const jaws=a.biting?clamp(1-Math.abs(a.biting-now)*4,0,1):a.strike?.at>now?.78:0;
+  const s=boss?(a.preview?.84:1.24):a.r/17*troopScale(a)*(a.young?.87:1.46);
+  const z=a.spit?12+Math.abs(Math.sin(now*16))*12:t==='archer'?(a.meal?.held?12:27)+3*Math.sin(now*9):13+Math.abs(stride)*4;
+  const turn=a.spit||a.roll>now?now*19:a.dir;
+  place(a.x,a.y,0,turn,s);
+  const eye=(x,y,h,size)=>{
+   orb(x,y,h,size,cream);orb(x,y+size*.64,h+size*.41,size*.66,ink);if(!lod)orb(x+size*.18,y+size*.98,h+size*.76,size*.21,0xffffff,.8)
+  };
+  let crownZ=41;
+  if(boss){
+   const body=[0x13ac93,0x9954da,0xf7a622][a.color||0],deep=[0x084754,0x432468,0x8e441c][a.color||0],h=42+4*Math.sin(now*3+(a.slot||0))-jaws*18;
+   obj(helm,0,-6,h,29,28,25,deep);
+   obj(pebble,0,0,h+4,26,27,23,body,.23);
+   obj(pebble,0,19,h-10-jaws*8,21,21,9,cream);
+   obj(pebble,0,22,h-5-jaws*7,19,20,8,0x9d1840);
+   obj(helm,0,18,h+6,23,22,13,body);
+   for(const i of [-1,1]){
+    for(let j=0;j<3;j++)rod(point,i*18,-8+j*8,h+2,i*(39-j*3),-23+j*7,h+7+j*4,9,j===1?golden:deep,.32);
+    rod(point,i*15,-10,h+17,i*29,-36,h+41,9,cream,.44);
+    orb(i*15,13,h+15,8,deep);orb(i*15,16,h+17,6,0xff5228,1.15);
+    obj(gem,i*15,19,h+19,1.85,2.5,5,ink);
+    rod(pebble,i*6,11,h+18,i*22,9,h+26,4.6,body);
+    rod(point,i*14,33,h+4,i*12,35,h-12-jaws*9,4,0xfffceb,.45);
+    orb(i*7,33,h+12,2.8,deep)
+   }
+   obj(gem,0,-1,h+27,8,9,10,golden,.84);
+   if(weak){
+    obj(ball,0,10,h-12,33,30,23,golden,.78);
+    obj(gem,0,31,h+2,14,15,17,0xffed4f,1.12);
+    obj(gem,0,-3,h+28,13,13,13,0xffed4f,1.1)
+   }
+   if(!a.slot)crown(h+30,1.09,0xbe1f5c);
+   return
+  }
+  if(t==='melee'){
+   const green=a.captain?0x32bc89:0x7bc337;
+   obj(ball,0,-2,z,17,15,13,green);obj(helm,0,6,z+5,18,14,11,green);
+   obj(pebble,0,13,z-2,15,7,6,cream);obj(pebble,0,17,z+2,14,5,2+jaws*3,0x7b1b43);
+   for(const i of [-1,1]){
+    obj(pebble,i*15,-9,z-5,8,12,7,0x409437,.2,i*.56);
+    rod(pebble,i*10,5,z,i*16,10,3,4,green);
+    orb(10*i,8,z+12,7,green);eye(10*i,12,z+14,5);
+    orb(i*6,-7,z+12,3,0xffd64b)
+   }
+   if(a.swallow)orb(0,14,z+2,12,0xff9452)
+  }else if(t==='archer'){
+   obj(ball,0,-10,z,11,15,11,a.meal?.held?golden:0xeb6034,.45);
+   obj(pebble,0,-6,z,12,4,12,ink);
+   obj(ball,0,7,z+1,11,11,10,ink);rod(point,0,13,z+2,0,32,z-6,3,0xeec788);
+   for(const i of [-1,1]){
+    obj(pebble,i*17,-1,z+10+Math.sin(now*38)*6,19,8,3,0xaef8ff,.58,i*.42);
+    orb(i*7,11,z+5,6,0xff4166,.7);orb(i*8,14,z+8,2,0xfffedf);
+    rod(disk,i*5,1,z-4,i*14,8,z-15,1.6,ink)
+   }
+   if(a.meal?.held)orb(0,0,z+15,11,golden,.78);
+   crownZ=z+21
+  }else if(t==='caster'){
+   const h=a.hidden?2:16;
+   if(!a.hidden){
+    obj(pebble,0,-8,h,14,24,11,0x246363);
+    rod(point,0,-20,h,Math.sin(now*5)*10,-49,4,10,0x275469);
+    for(let j=-2;j<=1;j++)obj(gem,0,j*9,h+10,7,8,6,0xf69a38);
+    obj(pebble,0,20,h-6,13,20,5,cream);
+    obj(helm,0,20,h+3+jaws*6,14,22,8,0x3a9381);
+    for(const i of [-1,1])for(let j=0;j<3;j++){
+     rod(point,i*11,17+j*7,h,i*11,17+j*7,h+7,2.7,cream);
+     if(j<2)obj(pebble,15*i,-16+j*20,8,7,6,6,0x337870)
+    }
+   }
+   for(const i of [-1,1]){orb(i*9,6,h+7,6,ink);orb(i*9,8,h+10,4,0xff9c1e,1)}
+   crownZ=h+19
+  }else{
+   obj(pebble,0,0,z,12,11,16,cream);
+   for(const i of [-1,1]){
+    orb(i*5,10,z,2.5,ink);orb(i*7,i*stride*6,5,5,0x6e2f6a);
+    rod(pebble,i*7,1,z,i*17,8,z+3,4,0xffd1c9)
+   }
+   obj(pebble,0,0,z+12,23,20,6,0xffbf92,.44);
+   obj(helm,0,0,z+17,22,20,14,a.captain?0x9a43db:0xe8307c,.34);
+   for(let j=0;j<5;j++)orb(13*Math.cos(j*1.26),11*Math.sin(j*1.26),z+26,4,cream,.42);
+   crownZ=z+33
+  }
+  if(weak)orb(0,11,z+10,13,golden,.85);
+  if(a.captain)crown(crownZ,.97,0xbf3267);
+  else if(a.elite)obj(gem,0,0,crownZ-3,5,5,7,0xff9023,.88)
+ }
+
  function polar(a,stride,now,pose){
   if(a.type==='boss'){skyWyrm(a,now,pose);return}
   const fox=a.type==='archer',bear=a.type==='caster',turtle=a.type==='melee',s=a.shell;
@@ -5805,6 +6487,7 @@ function makeStage(){
  }
 
  function enemy(a,stride,lod,now=elapsed){
+  if(bog){marshBeast(a,stride,lod,now);return}
   if(snow){polar(a,stride,now,attackPose(a,now));return}
   const t=a.type,king=t==='boss',mage=t==='caster'||t==='priest',arch=t==='archer';
   const factor=a.preview?(king?.84:1.03):king?1.29:mage?1.41:arch?1.36:1.29;
@@ -6322,13 +7005,14 @@ function makeStage(){
   }
   if(terrainChanged){
    terrainOwner=p;terrainCount=obs.length;tx=cam.x;ty=cam.y;tw=viewW;th=viewH;
-   if(snow)winterLand();else if(desert)sandscape();
+   if(bog)marshTrees();else if(snow)winterLand();else if(desert)sandscape();
    else{
     meadow();
     for(const o of obs)if(seen(o.x+o.w/2,o.y+o.h/2,Math.max(o.w,o.h)/2+264))ruin(o)
    }
    for(const m of models)m.fixed=m.count
   }
+  if(bog)marshProps(run.wave);
   if(snow)frostModels(run.wave)
   for(const o of orbs)if(seen(o.x,o.y,20)){
    place(o.x,o.y,0,elapsed*2+o.x);
@@ -6686,7 +7370,7 @@ function stagePaint(){
  }
  if(p.storm)tempest(stormCue,true);
  for(const a of en)if(a.captain||a.type==='boss')prayerEffect(a);
- for(const a of en)if(!(snow&&a.type==="boss")&&!a.riseAt&&!a.captain&&seen(a.x,a.y,110)&&(a.elite||a.hp<a.max||a.type==='boss')){
+ for(const a of en)if(!a.pool&&!(snow&&a.type==="boss")&&!a.riseAt&&!a.captain&&seen(a.x,a.y,110)&&(a.elite||a.hp<a.max||a.type==='boss')){
   const lift=((a.type==='boss'?(desert?4.25:3.05):a.type==='caster'?3.84:2.94)+Math.sqrt(1-pitch*pitch)*2.9)/pitch;
   bar(a.x,a.y-a.r*(lift*troopScale(a)+(a.elite?.6:0)),a.r*2,a.hp/a.max,'#ff5168',5)
  }
@@ -6705,8 +7389,8 @@ function chiefLayout(){
   const lift=(type==='caster'?4.15:type==='priest'?3.65:3.14)+Math.sqrt(1-pitch*pitch)*2.9;
   const ax=(a.x-cam.x)*k,ay=(a.y-cam.y)*k*pitch,head=ay-a.r*lift*1.18*k;
   if(ax< -24||ax>innerWidth+24||ay<0||head>innerHeight)continue;
-  const casting=a.move||a.prayer||a.windup>elapsed||a.castingUntil>elapsed;
-  const action=a.dazed>elapsed?'撞晕':!casting?'':snow?a.iceCast?(type==='caster'?'熊掌拍击':'近身攻击'):iceMoves[type]:desert?(a.prayer?'图腾祈愈':type==='melee'&&!a.move?'战斧重击':sandSkills[type]):type==='caster'&&isSiege()?'双重焰落':
+  const casting=a.meal||a.move||a.prayer||a.windup>elapsed||a.castingUntil>elapsed;
+  const action=a.dazed>elapsed?'撞晕':!casting?'':bog?a.meal?({archer:a.meal.held?'孵卵':'抢果',melee:'卷食',caster:'抢果',priest:'菌路'})[type]:a.swallow?'吞蛙':a.strike?'伏击':'甩泥':snow?a.iceCast?(type==='caster'?'熊掌拍击':'近身攻击'):iceMoves[type]:desert?(a.prayer?'图腾祈愈':type==='melee'&&!a.move?'战斧重击':sandSkills[type]):type==='caster'&&isSiege()?'双重焰落':
    type==='melee'&&!a.move?'裂地重击':chiefSkills[type];
   result.push({a,ax,ay,head,action,w:type==='caster'?94:82,h:action?40:26})
  }
@@ -6804,7 +7488,7 @@ function drawScene(){if(fitting&&stage){galleryDraw();return}
  if(p.inv>0||p.hp/p.max<.4){ const y=p.y-p.r*((4.55+Math.sqrt(1-pitch*pitch)*2.95)/pitch);
  bar(p.x,y,56,p.hp/p.max,p.hp/p.max<.25?'#ff9653':'#60ec9c',5);
  shape([p.x-5,y-8,p.x+5,y-8,p.x,y-3],'#ffdf7f','#543632',1.3);}
- if(snow)frostAbove();
+ if(bog)marshAbove(run.wave);if(snow)frostAbove();
  minimap();
 }
 

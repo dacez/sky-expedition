@@ -207,6 +207,63 @@ function check(touch){
    beginWave(8);assert(run.wave.drake&&run.wave.alive.size===3&&en.length===40);
    assert(!en.some(e=>e.type==='priest'));console.log(hero,'ok')
   }
+  for(const hero of ['warrior','mage']){
+   snow=true;bog=desert=false;start(hero);beginWave(4);run.wave.drake.airborne=false;
+   for(const a of en)if(a.captain||a.type==='boss')hit(a,1e10,false,false);
+   step(.02);assert.equal(mode,'victory');assert($('overlay').innerHTML.includes('幽暗沼泽'));
+   run.level=19;run.relics.bane=2;
+   events.overlayclick({target:{closest:()=>({dataset:{nextland:'3'}})}});
+   assert(bog&&!desert&&!snow);assert.equal(region(),'幽暗沼泽');assert.equal(p.role,hero);
+   assert.equal(run.level,1);assert.equal(run.relics.bane,0);assert.equal(run.wave.number,1);
+   assert.equal(bossName(),'九头蛇');assert.equal(run.wave.fruit.length,1);
+   for(let n=1;n<=3;n++){
+    beginWave(n);const w=run.wave;
+    assert.equal(w.total,n*72);assert.equal(w.plan.troops.length,Math.min(4,n+1));
+    assert.equal(w.stats.hp,2*1.3**(n-1));assert.equal(w.stats.damage,2*1.15**(n-1));
+    assert(w.plan.troops.every(t=>en.some(e=>e.type===t)));
+    for(let j=0;j<n*24;j++){
+     assert(!w.arrived);hit(en[0],1e10,false,false);advanceWave()
+    }
+    assert.equal(w.alive.size,[1,2,4][n-1]);hud();drawScene()
+   }
+   start(hero);autoStorm=false;
+   const w=run.wave,f=w.fruit[0],frog=en.find(e=>e.type==='melee'),fly=en.find(e=>e.type==='archer');
+   assert.equal(bogPace(w.mud[0]),.8);
+   Object.assign(frog,{x:R-104,y:R});Object.assign(f,{x:R+105,y:R});
+   claimFruit(frog,f);elapsed+=.46;marshClock(w,.02);
+   assert.equal(w.fruit.length,0);assert(!frog.meal);assert.equal(p.dryUntil,elapsed+5);
+   Object.assign(p,{x:w.mud[0].x,y:w.mud[0].y});assert.equal(bogPace(p),1);elapsed+=5.01;assert.equal(bogPace(p),.8);
+   ripen(w);const fruit=w.fruit[0];claimFruit(fly,fruit);fruit.held=true;hit(fly,1e6);
+   assert(!fruit.owner&&!fruit.held);assert.equal(fruit.x,fly.x);
+   takeFruit(fruit,frog);assert(shots.some(a=>a.venom));elapsed+=.2;
+   const old=frog.hp;hit(frog,10);assert.equal(frog.hp,old-15);
+   beginWave(3);const queen=run.wave.plan.chiefs;assert(queen.includes('archer'));
+   assert(formation(queen,true));const insect=run.wave.roster.archer;
+   const egg=run.wave.fruit[0];Object.assign(insect,{x:egg.x,y:egg.y});claimFruit(insect,egg);
+   feedTick(insect,egg,.01);elapsed+=2.98;feedTick(insect,egg,.01);assert(egg.held);
+   elapsed+=.04;feedTick(insect,egg,.01);assert.equal(en.filter(a=>a.young).length,2);
+   ripen(run.wave);takeFruit(run.wave.fruit[0],run.wave.roster.priest);
+   assert(run.wave.hazards.filter(z=>z.kind==='cap').length<=9);
+   start(hero);beginWave(4);const h=run.wave.snake;
+   assert(h&&h.heads.length===3&&en.length===39);assert.equal(run.wave.alive.size,0);
+   const [b,left,right]=h.heads;assert.equal(b.hp,CONFIG.boss.hp*run.wave.stats.hp);
+   const oldHP=b.hp;
+   slash(0,300,Math.PI,100,300,1,false);assert.equal(right.hp,oldHP-100);
+   const roll=Math.random;Math.random=()=>.999;
+   shockArea(p,300,100);Math.random=roll;assert.equal(left.hp,oldHP-200);
+   p.hp=p.max=1e6;p.atk=100;autoStorm=false;
+   const tick=t=>{for(let i=0;i<Math.round(t/.02);i++)step(.02,false);hud();drawScene()};
+   tick(1);assert.equal(h.part,1);
+   tick(3);assert(h.eater&&h.rest>elapsed&&h.part===3);const hp=b.hp;hit(h.eater,10);assert.equal(right.hp,hp-15);
+   tick(5.6);assert.equal(h.index,1);assert(run.wave.hazards.some(z=>z.kind==='venom'));
+   tick(6);assert.equal(h.index,2);assert(h.pull);
+   assert.equal(run.wave.alive.size,0);assert(!en.some(a=>a.captain));
+   const k=kills;hit(right,1e10);hit(b,1e10);assert.equal(kills,k+1);assert.equal(run.kings,1);
+   step(.02);assert.equal(mode,'victory');assert(!$('overlay').innerHTML.includes('data-nextland'));
+   continueEndless();chooseUpgrade(0);assert.equal(run.wave.number,5);assert.equal(run.wave.alive.size,4);
+   beginWave(8);assert(run.wave.snake&&!run.wave.alive.size);
+   console.log(innerWidth,hero,'marsh fruit, lords, hydra, reset and endless passed')
+  }
   console.log(innerWidth,innerHeight,'3D','passed')
  }
  function checkDesert(){
