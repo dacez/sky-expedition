@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.55</title><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>晴空远征 · V0.56</title><style>
 :root{--ivory:#fff7d9;--gold:#ffd77e;--navy:#172941;--edge:#8b5831;--pad:clamp(12px,2.6vw,40px);--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#172941;color:var(--ivory);font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -964,21 +964,16 @@ let snow=/[?&]level=3(?:&|$)/.test(window.location?.search||'');
 const iceNames={melee:'冰背龟',archer:'掘雪狐',caster:'碎冰熊',boss:'冰霜巨龙'};
 const iceKings={melee:'镜甲龟王',archer:'双尾狐后',caster:'白脊熊王'};
 const iceMoves={melee:'缩壳冲锋',archer:'埋雪夹',caster:'投雪球'};
-const iceHints={melee:'残血缩壳 2 秒 · 侧移避开冲锋',archer:'绕开紫色雪夹 · 踩中会减速',caster:'躲开雪球 · 拉开距离避爪击',boss:'空中无敌 · 躲开冰弹和俯冲，落地反击'};
-function icePlan(n){
+const iceHints={melee:'残血缩壳 2 秒 · 侧移避开冲锋',archer:'绕开紫色雪夹 · 踩中会减速',caster:'躲开雪球 · 拉开距离避爪击',boss:'躲开蓝色冰雨 · 移动避俯冲，落地反击'};
+function icePlan(n,base){
  const i=(n-1)%4;
- const troops=run.endless?companies:[['melee'],['archer','melee'],companies,[]][i];
- const chiefs=run.endless?companies:[['melee'],['archer'],['caster'],[]][i];
- return {troops,chiefs,group:[6,9,11,0][i],
- title:['龟壳蓄力 2 秒 · 侧移躲开','绕开紫色雪夹，别被减速','躲开雪球，再躲熊掌','冰龙升空无敌 · 落地反击'][i],
- alert:chiefs.map(k=>iceKings[k]).join(' · '),hint:['龟王会连续冲两次','狐后一次埋两个雪夹','熊王会连拍两次',''][i]}
+ // Use the campaign formations, minus the fourth class retired from the snowfield.
+ const chiefs=base.chiefs.filter(t=>t!=='priest');
+ return {...base,chiefs,
+  title:run.endless&&i!==3?'雪原三将 · 全员出击':['龟壳蓄力 2 秒 · 侧移躲开','绕开紫色雪夹，别被减速','躲开雪球，再躲熊掌','冰龙与三将 · 躲冰雨，防俯冲'][i],
+  alert:chiefs.map(k=>iceKings[k]).join(' · '),hint:['龟王会连续冲两次','狐后一次埋两个雪夹','熊王会连拍两次',''][i]}
 }
-function iceSiege(w){
- if(run.kingSlain||bossMade)return;
- if(!formation(['boss'])||!formation(w.plan.chiefs,true)){en=[];w.retry=elapsed+.24;return}
- bossMade=w.arrived=true;w.drake=en[0];w.round=0;
- liftDragon(w.drake,true);sound('boss')
-}
+const iceDiveTime=.46,iceDiveRadius=63,iceRainTime=1.24;
 function wingPoint(w){
  const a=viewH>viewW?-Math.PI*.5+(w.round%2 ? .4 : -.4):w.round%2?-.23:Math.PI+.23;
  for(let i=0;i<24;i++){
@@ -994,18 +989,21 @@ function liftDragon(e,initial=false){
  e.airborne=true;e.slide=null;e.rest=0;e.phase='rise';
  e.flight={start:elapsed,from:{x:e.x,y:e.y},to};
  e.dir=Math.atan2(p.y-e.y,p.x-e.x);
- w.round++;run.noticeUntil=0
+ w.round++;if(!initial)run.noticeUntil=0
 }
 function freezePlayer(t){
  if(stunned()||p.shield>0||p.inv>0||p.thawUntil>elapsed)return;
  p.frozenUntil=p.stunUntil=elapsed+t;p.thawUntil=elapsed+t+2.2;
  p.slowUntil=0;burst(p.x,p.y,'#59e4ff',12);sound('parry')
 }
-function frostBall(owner,fromDragon){
- const w=run.wave,t=fromDragon?1.18:.92;
- w.snowballs.push({x:p.x,y:p.y,r:fromDragon?84:59,fromX:owner.x,fromY:owner.y,
-  z:fromDragon?172:55,born:elapsed,at:elapsed+t,dragon:fromDragon});
- sound('bolt')
+function frostBall(owner,dragon){
+ const r=dragon?48:59,at=elapsed+(dragon?iceRainTime:.92);
+ const marks=dragon?rainMarks(r):[p];
+ for(const m of marks){
+  run.wave.snowballs.push({x:m.x,y:m.y,r,fromX:owner.x,fromY:owner.y,
+   z:dragon?172:55,born:elapsed,at,dragon})
+ }
+ sound(dragon?'volley':'bolt')
 }
 function iceClock(w,dt){
  for(const ball of w.snowballs){
@@ -1055,19 +1053,22 @@ function iceFlight(e,dt){
  }else if(e.phase==='ice'){
   e.high=132+Math.sin(age*5)*6;
   if(elapsed>=f.at){
-   frostBall(e,true);e.phase='hover';f.at=elapsed+1.22
+   frostBall(e,true);e.phase='hover';f.at=elapsed+iceRainTime
   }
  }else if(e.phase==='hover'){
   e.high=132+Math.sin(age*5)*6;
   if(elapsed>=f.at){
    e.phase='dive';f.start=elapsed;f.from={x:e.x,y:e.y};f.to=landingPoint(e);
-   f.r=114;f.at=elapsed+1.68;e.dir=Math.atan2(f.to.y-e.y,f.to.x-e.x);
+   f.r=iceDiveRadius;f.at=elapsed+iceDiveTime;e.dir=Math.atan2(f.to.y-e.y,f.to.x-e.x);
    sound('sweep')
   }
- }else if(e.phase==='dive'){
-  const t=clamp(1-(f.at-elapsed)/.47,0,1),k=t*t;
+ }
+ if(e.phase==='dive'){
+  // The first red frame already shows forward and downward motion.
+  const t=clamp((elapsed-f.start)/iceDiveTime,0,1),k=.035+.965*t*(.84+.16*t);
+  e.dir=Math.atan2(f.to.y-f.from.y,f.to.x-f.from.x);
   e.x=f.from.x+(f.to.x-f.from.x)*k;e.y=f.from.y+(f.to.y-f.from.y)*k;
-  e.high=(1-k)*146+24*Math.sin(t*Math.PI);
+  e.high=(1-k)*132;
   if(elapsed>=f.at){
    e.airborne=false;e.phase='ground';e.high=0;e.landed=elapsed;e.rest=elapsed+5.5;
    burst(e.x,e.y,'#b3faff',24);sound('crit');
@@ -1215,10 +1216,10 @@ function beginWave(number){
  run.kingSlain=false;
  const siege=number%FINAL_WAVE===0;
  const base=siege?formations[FINAL_WAVE-1]:run.endless?endlessFormation:formations[number-1];
- const plan=snow?icePlan(number):desert?{...base,...(siege?sandPlans[3]:run.endless?{title:'沙海四将 · 全员出击'}:sandPlans[number-1])}:base;
+ const plan=snow?icePlan(number,base):desert?{...base,...(siege?sandPlans[3]:run.endless?{title:'沙海四将 · 全员出击'}:sandPlans[number-1])}:base;
  const w=run.wave={traps:[],snowballs:[],number,plan,start:elapsed,castIndex:0,leaders:0,arrived:false,retry:0,reinforce:0,
   roster:{},alive:new Set(),summonAt:elapsed+summonPeriod};
- w.stats=waveStats();w.total=w.reserve=snow&&!run.endless?[26,44,64,4][number-1]:w.stats.count;
+ w.stats=waveStats();w.total=w.reserve=w.stats.count;
  const title=(run.endless?'无限 · ':number===1?region()+' · ':'')+'第 '+number+' 波';
  if(siege)waveNotice(title+' · '+bossName(),plan.title);
  else if(run.endless)waveNotice(title,plan.title+' · 第 '+(number+FINAL_WAVE-number%FINAL_WAVE)+' 波迎战'+bossName());
@@ -1249,17 +1250,20 @@ function addTroops(amount,cap){
   if(types.length===1)type=types[0];
   else if(types.length===2)type=Math.random()<.17?types[1]:types[0];
   if(desert&&types.length===3&&((j===0&&!en.some(e=>e.type==='priest'&&!e.captain))||Math.random()<.045))type='priest';
-  if(snow)type=types[Math.floor(Math.random()*types.length)];if(!spawn(type,false,true,false))break
+  if(!spawn(type,false,true,false))break
  }
 }
 function advanceSiege(w,stats){
  if(run.kingSlain)return;
  if(!bossMade){
-  // Spawn king, one of each troop, and all four guards as one unit. If
+  // Spawn king, one of each troop, and the map’s guards as one unit. If
   // placement fails, retry without exposing a half-built siege to combat.
   const {troops,chiefs}=w.plan,start=en.length;
   if(!formation(['boss',...troops])||!formation(chiefs,true)){
    en.length=start;w.retry=elapsed+.25;return
+  }
+  if(snow){
+   w.drake=en[start];w.round=0;liftDragon(w.drake,true);run.noticeUntil=Math.min(run.noticeUntil,elapsed+1.25)
   }
   if(desert){
    w.bull=en[start];Object.assign(w.bull,{special:1.6,waves:[],revivalSpent:false,riseAt:0,cast:null,recover:0,wantStomp:false})
@@ -1275,7 +1279,7 @@ function advanceSiege(w,stats){
    rise(leader);w.reinforce=elapsed+3
   }
  }
- if(!desert&&elapsed+1e-7>=w.summonAt){
+ if(!desert&&!snow&&elapsed+1e-7>=w.summonAt){
   const missing=commanders.filter(t=>!w.alive.has(t));
   if(missing.length){
    if(!formation(missing,true)){w.retry=elapsed+.25;return}
@@ -1285,7 +1289,7 @@ function advanceSiege(w,stats){
  }
  if(elapsed+1e-7>=w.reinforce){
   // Leave room for the next summons, even at the enemy cap.
-  const cap=desert?stats.cap:stats.cap-(commanders.length-w.alive.size);
+  const cap=desert||snow?stats.cap:stats.cap-(commanders.length-w.alive.size);
   const count=Math.max(3,Math.round(CONFIG.waves.bossRate*3));
   if(en.length+3<=cap&&formation(companies))addTroops(count-3,cap);
   w.reinforce=elapsed+3
@@ -1298,7 +1302,7 @@ function advanceWave(){
  if(elapsed<w.retry)return;
  // Release defeated units' slots before reinforcements, including the siege.
  if(en.some(e=>e.hp<=0&&!e.riseAt))en=en.filter(e=>e.hp>0||e.riseAt);
- if(isSiege()){if(snow)iceSiege(w);else advanceSiege(w,w.stats);return}
+ if(isSiege()){advanceSiege(w,w.stats);return}
  if(run.endless&&!w.arrived){
   // Commit the entire opening group or retry without partial leaders.
   const {troops,chiefs}=w.plan;
@@ -1642,16 +1646,24 @@ function leadCompany(e,dt){
 function kingArmor(){return isSiege()?run.wave.alive.size*15:0}
 function kingBonus(){return isSiege()?run.wave.alive.size*20:0}
 function kingDamage(e){return e.damage*(1+kingBonus()/100)}
-function fireRain(e){
+function rainMarks(r){
  // Anchor one mark on the player's current location. Leave escape routes between
  // the remaining nine marks, using an inward fan at the edge of the arena.
- const r=54,t=e.raging?1.25:1.48;
- const [cx,cy]=project(p.x,p.y,r),targets=[{x:cx,y:cy}];
+
+ const [cx,cy]=snow?[p.x,p.y]:project(p.x,p.y,r),targets=[{x:cx,y:cy}];
  const angle=Math.atan2(R-cy,R-cx)+rand(-.32,.32);
  for(let i=0;targets.length<10&&i<120;i++){
   const a=angle+i*2.39996323,d=[166,307,237,358][i%4];
   const x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;
-  if(inside(x,y,r)&&targets.every(v=>Math.hypot(v.x-x,v.y-y)>r*2+10))targets.push({x,y})
+  if(inside(x,y,r)&&(!snow||free(x,y,10))&&targets.every(v=>Math.hypot(v.x-x,v.y-y)>r*2+10))targets.push({x,y})
+ }
+ // Keep the anchor near a cliff. Fill vacant spots inland before using the fallback.
+ if(snow&&targets.length<10){
+  for(let i=0;i<180&&targets.length<10;i++){
+   const a=angle+i*2.39996323,d=392+34*(i%6);
+   const x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;
+   if(inside(x,y,r)&&free(x,y,10)&&targets.every(v=>Math.hypot(v.x-x,v.y-y)>r*2+10))targets.push({x,y})
+  }
  }
  // Fallback for unusual map sizes.
  if(targets.length<10){
@@ -1661,7 +1673,11 @@ function fireRain(e){
    targets.push({x:R+Math.cos(a)*R*.66,y:R+Math.sin(a)*R*.66})
   }
  }
- for(const {x,y} of targets){
+ return targets
+}
+function fireRain(e){
+ const r=54,t=e.raging?1.25:1.48;
+ for(const {x,y} of rainMarks(r)){
   warning(e,x,y,r,t,kingDamage(e));
   zones[zones.length-1].rain=true
  }
@@ -2285,7 +2301,7 @@ function hit(e,d,canCrit=false,canShock=true){if(mode==='end'||e.hp<=0||e.stone|
  sound(crit?'crit':'hit');if(e.hp<=0&&!e.w){
  if(desert&&e.type==='melee'&&!e.revivalSpent){fallBrave(e);return crit}
  if(e===run.wave.bull&&!e.revivalSpent){kneel(e);return crit}
- if(snow&&e.type==='boss')run.wave.drake=null;
+ if(snow&&e.type==='boss'){run.wave.drake=null;run.wave.snowballs=run.wave.snowballs.filter(a=>!a.dragon)}
  if(e.captain||e.type==='boss')onLeaderDeath(e);kills++;if(run.relics.bolt)run.boltKills++;run.combo++;run.bestCombo=Math.max(run.bestCombo,run.combo);run.comboT=1.3;dropXP(e);
  if(e.captain&&run.endless&&!isSiege()&&!run.wave.alive.size){
   for(const o of orbs)o.magnet=true;
@@ -3019,7 +3035,7 @@ function kingReport(){
  const boss=en.find(e=>e.type==='boss'&&(e.hp>0||e.riseAt));
  const next=run.wave.number+FINAL_WAVE-run.wave.number%FINAL_WAVE;
  if(!boss)return '<p class="legend">'+(run.kingSlain?bossName()+'已击败':'第 '+next+' 波迎战'+bossName())+'</p>';
- const hint=snow?'<p class="legend">空中无敌 · 躲开蓝色冰弹，再跑出俯冲红圈<br>落地 5.5 秒，受到伤害增加 50%</p>':desert?'<p class="legend">'+(boss.riseAt?'祖灵复苏中':boss.revivalSpent?'已复活 · 三道冲击波':'首次倒地后恢复 40% 生命')+'<br>横移躲冲击波 · 离开红圈避开眩晕</p>':'';
+ const hint=snow?'<p class="legend">躲开十发冰雨 · 保持移动，红圈出现立即俯冲<br>护卫不会复活 · 巨龙落地 5.5 秒，受到伤害增加 50%</p>':desert?'<p class="legend">'+(boss.riseAt?'祖灵复苏中':boss.revivalSpent?'已复活 · 三道冲击波':'首次倒地后恢复 40% 生命')+'<br>横移躲冲击波 · 离开红圈避开眩晕</p>':'';
  return hint+'<p class="legend">'+bossName()+' · 最大生命 '+num(boss.max)+' · 本波基础伤害 '+num(boss.damage)+'<br>存活护卫 '+run.wave.alive.size+' 名 · 当前普攻 '+num(kingDamage(boss))+' · 减伤 '+kingArmor()+'%</p>'
 }
 function runPanel(){let c=runStats(),v=[['攻击力',num(c.damage)],['攻击速度',num(1/c.attackInterval)+'/秒'],isMage()?['弹射距离',num(c.bounceRange)]:['扇形范围',pct(c.arcFraction)],['攻击距离',num(c.range)],['暴击率',pct(c.critChance)],['暴击伤害',pct(c.critMultiplier)],['经验吸收',num(CONFIG.progression.pickupRadius*(1+run.b.pickup))],['最大生命',num(p.max)],['移动速度',num(c.speed)],['冷却缩减',pct(1-run.b.cooldown)],['击杀回血',num(run.b.killHeal)],['血球回复',num(run.sunTotal)]];let skills=Object.entries(heroKit()).map(([k,d])=>'<div class="skillTile"><b>'+d.name+' · '+d.type+' · '+(run.skills[k]?'Lv.'+run.skills[k]+'/4':'未学习')+'</b><small>'+skillText(k,run.skills[k])+'</small></div>').join('');return '<p class="legend">'+region()+' · 第 '+run.wave.number+' 波 · 已击败 '+run.captainKills+' 名首领</p><p class="legend">全体敌人 · 生命 ×'+num(run.wave.stats.hp)+' · 伤害 ×'+num(run.wave.stats.damage)+'</p>'+kingReport()+(snow?'<p class="legend">冰背龟缩壳 2 秒后冲锋 · 侧移躲开<br>绕开雪狐的紫色雪夹 · 躲开雪球和熊掌</p>':desert?'<p class="legend">牛头人复活一次 · 击杀萨满解除狂暴<br>横移诱半人马撞岩或撞网，击杀蜥蜴断电</p>':'')+'<h3>基础属性</h3><div class="statsGrid">'+v.map(a=>'<div class="statTile">'+a[0]+'<b>'+a[1]+'</b></div>').join('')+'</div><h3>技能</h3><div class="skillGrid">'+skills+'</div><p class="legend">技能释放 '+run.skillUses+' 次 · 暴击 '+run.critHits+' 次 · 斩弹 '+run.parries+' 发</p>';}
@@ -3732,14 +3748,14 @@ function sandFloor(){
 
 function iceCaption(w){
  const b=w.drake;
+ if(b?.phase==='dive')return '冰龙俯冲！';
  if(p.frozenUntil>elapsed)return '被冰冻！'+(p.frozenUntil-elapsed).toFixed(1)+' 秒后解冻';
  if(b){
-  if(!b.airborne)return '落地了，快打！ '+Math.max(0,b.rest-elapsed).toFixed(1)+' 秒';
-  if(b.phase==='dive')return '俯冲！跑出红圈';
-  if(b.phase==='hover')return '冰弹！躲开蓝圈';
-  return '冰龙升空 · 暂时无敌'
+  if(!b.airborne)return (w.alive.size?'落地可打 · 护卫 '+w.alive.size+'/3 · ':'落地了，快打！ ')+Math.max(0,b.rest-elapsed).toFixed(1)+' 秒';
+  if(b.phase==='hover')return '冰雨！躲蓝圈，保持移动';
+  return w.alive.size?'冰龙升空 · 先打护卫 '+w.alive.size+'/3':'冰龙升空 · 暂时无敌'
  }
- if(run.kingSlain)return '击败剩余首领';
+ if(run.kingSlain)return '击败剩余护卫 '+w.alive.size+'/3';
  if(w.snowballs.length)return '雪球！躲开蓝圈';
  if(p.slowUntil>elapsed)return '踩中雪夹 · 减速 '+(p.slowUntil-elapsed).toFixed(1)+' 秒';
  if(w.traps.some(t=>t.ready>elapsed&&dist(t,p)<94))return '雪夹！走出紫圈';
@@ -3789,13 +3805,13 @@ function frostGround(w){
  for(const a of w.snowballs)ring(a,a.r,(elapsed-a.born)/(a.at-a.born),true);
  if(b?.phase==='dive'){
   const f=b.flight;
-  ctx.save();ctx.translate(f.from.x,f.from.y);ctx.rotate(b.dir);
-  for(let j=45;j<dist(f.from,f.to)-f.r;j+=42)
+  ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.dir);
+  for(let j=30;j<dist(b,f.to)-f.r;j+=38)
    shape([j-10,-15,j+8,0,j-10,15,j,15,j+18,0,j,-15],'#fff1cf','#ac1637',3);
   ctx.restore();ring(f.to,f.r,(elapsed-f.start)/(f.at-f.start))
  }else if(b?.phase==='ground'){
   const t=(elapsed-b.landed)/.5;
-  if(t<1)circle(b.x,b.y,114*t,null,'#fffafa',14*(1-t));
+  if(t<1)circle(b.flight.to.x,b.flight.to.y,b.flight.r*t,null,'#fffafa',14*(1-t));
   circle(b.x,b.y,82,'#24dd982c','#007e56',5);
   ribbon(b.x,b.y,82,-Math.PI/2,TAU*clamp((b.rest-elapsed)/5.5,0,1),5,'#c1ffae')
  }
@@ -3811,7 +3827,7 @@ function frostAbove(){
   rect(-h,-13,2*h,26,9,color);ctx.fillStyle='white';ctx.fillText(txt,0,0);ctx.restore()
  }
  if(b){
-  if(b.phase==='dive')badge(b.flight.to.x,b.flight.to.y+144,'俯冲 '+Math.max(0,b.flight.at-elapsed).toFixed(1),'#98132e');
+  if(b.phase==='dive')badge(b.flight.to.x,b.flight.to.y+101,'俯冲！','#98132e');
   else if(b.airborne)badge(b.x,b.y-155*Math.sqrt(1-pitch*pitch)/pitch+97,'空中无敌','#174375');
   else {
    const aboveHero=Math.abs(b.x-p.x)<48+42*px&&p.y<b.y-15&&p.y>b.y-200;
@@ -3822,7 +3838,7 @@ function frostAbove(){
   circle(e.x,e.y,1.65*e.r,null,'#205689',4);
   ribbon(e.x,e.y,1.65*e.r,-Math.PI/2,TAU*clamp(1-(e.shell.at-elapsed)/2,0,1),5,'#ffcb45')
  }
- for(const a of w.snowballs)if(dist(p,a)<a.r+50)badge(a.x,a.y+a.r+29,a.dragon?'冰弹':'雪球','#064b98');
+ for(const a of w.snowballs)if(!a.dragon&&dist(p,a)<a.r+50)badge(a.x,a.y+a.r+29,'雪球','#064b98');
  if(p.frozenUntil>elapsed){
   ctx.save();ctx.translate(p.x,p.y-22);
   shape([-36,8,-31,-34,-10,-56,18,-54,36,-32,38,18,14,43,-24,36],'#33baff83','#eaffff',5);
@@ -5776,9 +5792,14 @@ function makeStage(){
    const t=clamp((elapsed-b.born)/(b.at-b.born),0,1);
    const z=b.z*(1-t)+104*4*t*(1-t);
    place(b.fromX+(b.x-b.fromX)*t,b.fromY+(b.y-b.fromY)*t,z,elapsed*7,1);
-   const r=b.dragon?28:21;
+   const r=b.dragon?16:21;
    orb(0,0,0,r,b.dragon?0x066cd2:0x93c8f2,.63);
    orb(0,0,5,r*.89,b.dragon?0x61efff:0xffffff,.8);
+   if(b.dragon){
+    rod(point,0,0,0,0,0,48,9,0x6ceaff,.88);
+    rod(point,0,0,-19,0,0,7,8,0xeaffff,1);
+    continue
+   }
    for(let k=0;k<6;k++)obj(gem,Math.cos(k*pi/3)*r*.73,Math.sin(k*pi/3)*r*.73,10,7,8,10,0xdeffff,.65)
   }
  }

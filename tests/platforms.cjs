@@ -133,6 +133,17 @@ function check(touch){
    hit(turtle,1e9);assert(!('posts' in run.wave));
    function clearStage(i){
     let batches=0;
+    const stageWave=run.wave,plan=stageWave.plan;
+    assert.equal(stageWave.total,72*i);
+    assert.equal(plan.group,[14,20,32][i-1]);
+    assert.deepEqual(plan.chiefs,companies.slice(0,i));
+    assert.deepEqual(plan.troops,companies.slice(0,i));
+    while(!stageWave.arrived){
+     const enemy=en.find(e=>e.hp>0);assert(enemy);
+     hit(enemy,1e10,false,false);advanceWave();
+     assert.equal(stageWave.arrived,stageWave.total-stageWave.reserve-en.filter(e=>!e.captain).length>=24*i)
+    }
+    assert.equal(stageWave.alive.size,i);
     while(run.wave.number===i){
      assert(++batches<120);assert(!en.some(e=>e.type==='priest'));
      for(const e of en)hit(e,1e10,false,false);
@@ -155,7 +166,16 @@ function check(touch){
    bear.x=R-65;bear.cd=0;snowAI(bear,.02,65);assert(bear.iceCast);
    const preSwipe=p.hp;elapsed+=.86;snowAI(bear,.02,65);assert(p.hp<preSwipe);
    clearStage(3);
-   const w=run.wave,b=w.drake;assert(b&&b.airborne&&en.length===1);
+   const w=run.wave,b=w.drake;
+   assert(b&&b.airborne&&w.alive.size===3&&en.length===40);
+   assert.equal(kingArmor(),45);assert.equal(kingBonus(),60);
+   assert.deepEqual([...w.alive],companies);
+   assert(companies.every(t=>en.some(e=>!e.captain&&e.type===t)));
+   const first=en.find(e=>e.captain);hit(first,1e8);
+   elapsed+=3.01;advanceWave();assert.equal(en.length,45);
+   elapsed+=2.1;advanceWave();assert.equal(w.alive.size,2);
+   for(const e of en)if(e!==b)hit(e,1e9,false,false);
+   advanceWave();assert.deepEqual(en,[b]);assert.equal(kingArmor(),0);
    p.x=p.y=R;p.inv=p.shield=0;p.hp=p.max;p.thawUntil=0;
    const hp=b.hp;hit(b,1e9);assert.equal(b.hp,hp);
    assert(!closestEnemy(9999)&&!targets(9999).length&&!stormTarget(b,9999));
@@ -163,17 +183,28 @@ function check(touch){
    autoStorm=true;tryAutoStorm();assert(!p.sky&&!p.storm);autoStorm=false;
    shockArea(p,140,999);assert.equal(b.hp,hp);b.x=bx;b.y=by;
    function fly(t){elapsed+=t;iceClock(w,t);iceFlight(b,t)}
-   fly(.88);fly(.56);assert(w.snowballs.length===1);drawScene();
-   fly(1.24);assert(stunned()&&b.phase==='dive');drawScene();
-   assert(b.flight.at-p.frozenUntil>.8);fly(.9);assert(!stunned());
-   p.x+=145;fly(.8);assert(!b.airborne&&b.rest>elapsed);assert.equal(p.hp,p.max);
+   fly(.88);fly(.56);assert.equal(w.snowballs.length,10);
+   assert(w.snowballs.some(a=>dist(a,p)<1));
+   for(const mark of w.snowballs){
+    assert(mark.dragon&&mark.at===w.snowballs[0].at);
+    assert(w.snowballs.every(o=>mark===o||dist(o,mark)>mark.r+o.r))
+   }
+   drawScene();p.x+=76;fly(1.25);assert(!stunned()&&b.phase==='dive');
+   const f=b.flight;
+   assert.equal(w.snowballs.length,0);assert(dist(b,f.from)>1&&b.high<132);
+   assert(f.at-elapsed<.5);drawScene();
+   const d=dist(f.to,b);fly(.04);assert(dist(f.to,b)<d);
+   p.x+=82;fly(.43);assert(!b.airborne&&b.rest>elapsed);assert.equal(p.hp,p.max);
    drawScene();const old=b.hp;hit(b,100);assert.equal(old-b.hp,150);
    fly(5.51);assert(b.airborne);fly(.88);fly(.56);
-   p.x=R;fly(1.24);assert(!stunned());fly(1.7);
+   assert.equal(w.snowballs.length,10);fly(1.25);assert(stunned());fly(.47);
    assert.equal(p.hp,p.max-kingDamage(b));fly(.3);assert(dist(b,p)>85);
-   hit(b,1e20);step(.03);assert.equal(mode,'victory');continueEndless();chooseUpgrade(0);
+   // A defeated dragon stops reinforcements, but surviving guards still count.
+   assert(formation(['melee'],true));hit(b,1e20);step(.03);assert.equal(mode,'play');
+   elapsed+=7;advanceWave();assert.equal(en.length,1);
+   hit(en[0],1e20);step(.03);assert.equal(mode,'victory');continueEndless();chooseUpgrade(0);
    assert.equal(run.wave.number,5);assert.equal(run.wave.alive.size,3);
-   beginWave(8);assert(run.wave.drake&&run.wave.alive.size===3);
+   beginWave(8);assert(run.wave.drake&&run.wave.alive.size===3&&en.length===40);
    assert(!en.some(e=>e.type==='priest'));console.log(hero,'ok')
   }
   console.log(innerWidth,innerHeight,'3D','passed')
