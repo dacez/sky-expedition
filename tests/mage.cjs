@@ -33,7 +33,7 @@ for(const [innerWidth,innerHeight] of [[390,844],[1280,720]]){
   readyMage();const front=dummy(100,0),far=dummy(204,0);
   obs=[{x:1150,y:950,w:20,h:100,hp:Infinity,stone:true}];
   lightning(front,runStats());assert.equal(far.hp,9999);
-  const hp=front.hp;skill();assert(p.sky&&p.shield>0);assert.equal(far.hp,9999);assert(front.hp<hp);
+  const hp=front.hp;skill();assert(p.sky&&!p.shield);assert.equal(far.hp,9999);assert(front.hp<hp);
   skill();assert.equal(run.skillUses,1);
   const x=p.x;keys.add('a');for(let i=0;i<8;i++)step(.04);keys.clear();assert(p.x<x&&p.sky);
   for(let i=0;i<60;i++)step(.04);assert(!p.sky&&!p.shield&&p.cd>0);

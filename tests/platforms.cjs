@@ -153,12 +153,18 @@ function check(touch){
    clearStage(1);
    const fox=en.find(a=>a.type==='archer');p.x=p.y=R;fox.x=R-180;fox.y=R;
    snowAI(fox,.02,180);assert.equal(run.wave.traps.length,1);drawScene();
-   elapsed+=1.2;p.y+=99;iceClock(run.wave,.02);assert.equal(p.hp,life);
+   const trap=run.wave.traps[0];
+   assert.equal(iceMoves.archer,'');assert(!iceCaption(run.wave).includes('夹'));
+   elapsed+=.36;
+   const mid=flyingTrap(trap);assert(Math.abs(mid.x-(R-90))<.01&&mid.h>60);
+   drawScene();elapsed+=.37;assert(elapsed>trap.landAt);drawScene();
+   elapsed+=.44;iceClock(run.wave,.02);assert.equal(p.hp,life);
+   elapsed+=.03;p.y+=99;iceClock(run.wave,.02);assert.equal(p.hp,life);
    p.y=R;iceClock(run.wave,.02);assert(p.slowUntil>elapsed&&p.hp<life);
    assert.equal(run.wave.traps.length,0);assert.equal(fox.x,R-180);
    clearStage(2);
    const bear=en.find(a=>a.type==='caster');bear.x=R-220;bear.y=R;bear.dir=0;p.inv=0;
-   snowAI(bear,.02,220);assert(bear.throwAt);drawScene();
+   snowAI(bear,.02,220);assert(bear.throwAt);assert.equal(bear.lane.r,44);drawScene();
    elapsed+=.66;snowAI(bear,.02,220);assert(bear.chase>elapsed);drawScene();
    assert.equal(run.wave.snowballs.length,1);
    elapsed+=.93;iceClock(run.wave,.02);assert(stunned());drawScene();
@@ -183,24 +189,25 @@ function check(touch){
    autoStorm=true;tryAutoStorm();assert(!p.sky&&!p.storm);autoStorm=false;
    shockArea(p,140,999);assert.equal(b.hp,hp);b.x=bx;b.y=by;
    function fly(t){elapsed+=t;iceClock(w,t);iceFlight(b,t)}
-   fly(.88);fly(.56);assert.equal(w.snowballs.length,10);
+   fly(.88);fly(.56);assert.equal(w.snowballs.length,34);
    assert(w.snowballs.some(a=>dist(a,p)<1));
+   assert(Math.abs(w.eye.at-elapsed-2.2)<1e-8);
    for(const mark of w.snowballs){
     assert(mark.dragon&&mark.at===w.snowballs[0].at);
-    assert(w.snowballs.every(o=>mark===o||dist(o,mark)>mark.r+o.r))
+    assert(w.snowballs.every(o=>mark===o||dist(o,mark)>=mark.r+o.r+63.99))
    }
-   drawScene();p.x+=76;fly(1.25);assert(!stunned()&&b.phase==='dive');
+   drawScene();p.x+=108;fly(1.25);assert(b.phase==='hover'&&!stunned());fly(.96);assert(!stunned()&&b.phase==='dive');
    const f=b.flight;
-   assert.equal(w.snowballs.length,0);assert(dist(b,f.from)>1&&b.high<132);
+   assert.equal(w.snowballs.length,0);assert(dist(b,f.from)>1&&b.high<f.alt);
    assert(f.at-elapsed<.5);drawScene();
    const d=dist(f.to,b);fly(.04);assert(dist(f.to,b)<d);
    p.x+=82;fly(.43);assert(!b.airborne&&b.rest>elapsed);assert.equal(p.hp,p.max);
    drawScene();const old=b.hp;hit(b,100);assert.equal(old-b.hp,150);
    fly(5.51);assert(b.airborne);fly(.88);fly(.56);
-   assert.equal(w.snowballs.length,10);fly(1.25);assert(stunned());fly(.47);
+   assert.equal(w.snowballs.length,34);fly(1.25);assert(b.phase==='hover'&&!stunned());fly(.96);assert(stunned());fly(.47);
    assert.equal(p.hp,p.max-kingDamage(b));fly(.3);assert(dist(b,p)>85);
    // A defeated dragon stops reinforcements, but surviving guards still count.
-   assert(formation(['melee'],true));hit(b,1e20);step(.03);assert.equal(mode,'play');
+   assert(formation(['melee'],true));hit(b,1e20);orbs=[];run.xp=0;step(.03);assert.equal(mode,'play');
    elapsed+=7;advanceWave();assert.equal(en.length,1);
    hit(en[0],1e20);step(.03);assert.equal(mode,'victory');continueEndless();chooseUpgrade(0);
    assert.equal(run.wave.number,5);assert.equal(run.wave.alive.size,3);
@@ -373,10 +380,13 @@ function check(touch){
    for(let j=0;j<18;j++)step(.04);assert.equal(x,p.x);assert(stunned());assert.equal(run.swings,0);drawScene();
    for(let j=0;j<4;j++)step(.04);assert(!stunned()&&p.x>x)
    skill();assert.equal(run.skillUses,1);
-   for(const defense of ['shield','tide','inv','dodge']){
+   for(const defense of ['ultimate','tide','inv','dodge']){
     const b=setup(hero);windChief(b,'stomp');elapsed+=1.18;const h=p.hp
-    if(defense==='tide')run.charges=1;else if(defense==='dodge')p.x=R+205;else p[defense]=1;
-    bullBrain(b,.04);assert(!stunned()&&p.hp===h)
+    if(defense==='ultimate'){skill();assert(p.storm||p.sky)}
+    else if(defense==='tide')run.charges=1;else if(defense==='dodge')p.x=R+205;else p[defense]=1;
+    bullBrain(b,.04);
+    if(defense==='ultimate')assert(stunned()&&p.hp<h);
+    else assert(!stunned()&&p.hp===h)
    }
    const b=setup(hero);p.x=R+150;windChief(b,'quake');assert.equal(b.cast.lanes.length,1);const prev=p.hp;elapsed+=1.02;bullBrain(b,.02)
    for(let i=0;i<42;i++){p.inv=0;moveQuakes(b,.04)}
